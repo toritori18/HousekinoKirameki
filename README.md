@@ -8,8 +8,12 @@
 
 ## 機能
 
+現在は開発中で、ゲームはまだ実装されていません。
+次の機能を目指しています。
+
 - 2〜4人で対戦する（人間1人 + CPU 1〜3体）
-- CPU の強さを段階的に選べる（Random → Heuristic → Jev）
+- CPU の強さを段階的に選べる（Random → Heuristic → Jev）。
+  最初の目標（M1）で作るのは Random と Heuristic まで
 
 ## このひな形について
 
@@ -54,9 +58,6 @@ HousekinoKirameki/
 │   ├── hooks/              # Git hooks・Claude Code フックスクリプト
 │   ├── agents/             # サブエージェント定義
 │   ├── skills/             # スキル定義
-│   ├── docs/               # 開発支援の仕組みの説明
-│   │   ├── jev.md          # jev による開発支援
-│   │   └── handoff.md      # 作業の引き継ぎメモ
 │   ├── jev/                # 開発支援（TypeSafe AI jev との連携。API キー無時は非動作）
 │   │   ├── lib/            # 共有ライブラリ
 │   │   ├── config.json     # 設定（動作モード等）
@@ -73,8 +74,8 @@ HousekinoKirameki/
 │       ├── git/            # Git関連
 │       ├── server/         # サーバー関連
 │       └── db/             # DB関連
-├── src/                    # ソースコード（/setup で展開される）
-├── tests/                  # テスト（/setup で展開される）
+├── src/                    # ソースコード（/setup で雛形を展開済み）
+├── tests/                  # テスト（/setup で雛形を展開済み）
 ├── stacks/                 # 言語・フレームワークごとのプロファイル
 │   └── nextjs-ts/
 │       ├── stack.json      # .claude/project.json の元になる定義
@@ -84,14 +85,17 @@ HousekinoKirameki/
     ├── tech-stack.md       # 技術スタック
     ├── development-setup.md # セットアップガイド
     ├── project-config.md   # .claude/project.json の仕様
+    ├── TS-contributing.md  # TypeScript の規約（/setup で配置済み）
     ├── powershell-contributing.md # PowerShell の規約
+    ├── jev.md              # jev による開発支援
+    ├── handoff.md          # 作業の引き継ぎメモ
     ├── requirements.md     # M1 の要件定義
     ├── rules.md            # ゲームのルール
     └── direction-proposal.md # ゲームの方向性（宝石のきらめき）
 ```
 
-`src/` と `tests/` は /setup でスタックの雛形が展開されます。
-言語ごとの規約ドキュメント（`docs/TS-contributing.md` 等）も同時に配置されます。
+`src/`・`tests/` と言語ごとの規約ドキュメント（`docs/TS-contributing.md`）は、
+/setup で `nextjs-ts` スタックから展開したものです。
 
 ## 技術スタック
 
@@ -125,7 +129,7 @@ Claude Code で使えるカスタムスラッシュコマンドの一覧です�
 | `/test` | テスト実行 | `run.ps1 test` | コード変更後 |
 | `/check` | ドキュメント検査 → lint → 型検査 → テスト → ビルドの一括総点検 | `check.ps1` | **プッシュ・デプロイ前** |
 | `/build` | 本番用ビルド | `run.ps1 build` | デプロイ前の確認 |
-| `/deploy` | デプロイ手順の案内（PR マージ → 自動デプロイ） | `deploy.md` 参照 | リリース時 |
+| `/deploy` | デプロイ手順の案内（PR マージ → 自動デプロイ。デプロイ先は未定） | `deploy.md` 参照 | リリース時 |
 | `/db:migrate` | DB のスキーマ変更（SQL の適用等） | `db/migrate.md` 参照 | スキーマ変更時 |
 
 `/lint`・`/format`・`/typecheck`・`/test`・`/build` と `/check` の各ステップは、
@@ -141,7 +145,7 @@ Claude Code で使えるカスタムスラッシュコマンドの一覧です�
 | `/git:status` | 変更ファイルの一覧を表示 | `git status` | 随時 |
 | `/git:diff` | 変更内容の差分を表示 | `git diff` | コミット前の確認 |
 | `/git:log` | コミット履歴を1行ずつ表示 | `git log --oneline` | 随時 |
-| `/git:push "<メッセージ>"` | シークレット・ブランチ（main 禁止・マージ済み）のチェックと jev による判定（[jev.md](.claude/docs/jev.md) 参照）の後にコミット＆プッシュ（push 時に pre-push フックが機密情報チェックと /check を実行） | `git/push.ps1` | 作業の区切り |
+| `/git:push "<メッセージ>"` | シークレット・ブランチ（main 禁止・マージ済み）のチェックと jev による判定（[jev.md](docs/jev.md) 参照）の後にコミット＆プッシュ（push 時に pre-push フックが機密情報チェックと /check を実行） | `git/push.ps1` | 作業の区切り |
 | `/git:pr` | 現在のブランチから main への PR を作成 | `gh pr create` | プッシュ後 |
 | `/git:merge` | CI の成功を確認して PR を main へマージ | `gh pr merge` | PR 作成後 |
 | `/git:cleanup` | マージ済みのローカルブランチを整理（既定は一覧表示のみ） | `git/cleanup.ps1` | ブランチが溜まったとき |
@@ -164,7 +168,7 @@ Claude Code で使えるカスタムスラッシュコマンドの一覧です�
   → /check                 プッシュ前の総点検
   → /git:push "feat: …"    コミット＆プッシュ
   → /git:pr                PR 作成
-  → /git:merge             CI 確認 → マージ → 自動デプロイ
+  → /git:merge             CI 確認 → マージ（→ 自動デプロイ。デプロイ先は未定）
 ```
 
 ### コマンドを追加するには
@@ -196,14 +200,20 @@ Claude Code が特定のタスクを委譲するサブエージェントの一�
 
 ## ドキュメント
 
-- [セットアップガイド](docs/development-setup.md)
-- [Git運用ルール](docs/git-rules.md)
-- [プロジェクト設定（.claude/project.json）](docs/project-config.md)
-- [コントリビュートガイド（PowerShell）](docs/powershell-contributing.md)
-- [jev による開発支援](.claude/docs/jev.md)
-- [作業の引き継ぎメモ](.claude/docs/handoff.md)
+### ゲームの資料
+
 - [M1 の要件定義](docs/requirements.md)
 - [ゲームのルール](docs/rules.md)
 - [ゲームの方向性（宝石のきらめき）](docs/direction-proposal.md)
 
-言語ごとのコントリビュートガイドは /setup で `docs/` に配置されます（`docs/TS-contributing.md`）。
+### 開発の資料
+
+- [セットアップガイド](docs/development-setup.md)
+- [Git運用ルール](docs/git-rules.md)
+- [プロジェクト設定（.claude/project.json）](docs/project-config.md)
+- [コントリビュートガイド（TypeScript）](docs/TS-contributing.md)
+- [コントリビュートガイド（PowerShell）](docs/powershell-contributing.md)
+- [jev による開発支援](docs/jev.md)
+- [作業の引き継ぎメモ](docs/handoff.md)
+
+TypeScript のコントリビュートガイドは、/setup で `docs/` に配置したものです。

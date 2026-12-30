@@ -1,7 +1,7 @@
 ﻿# 引き継ぎメモ（.claude/handoff/*.md）を読む共有ライブラリ。
 # .claude/hooks/handoff-list.ps1 と handoff-prompt.ps1 から dot-source して使う。単体実行しない。
 # stdout の文字コード固定は呼び出し元が行う（docs/powershell-contributing.md の「標準出力の文字コード」参照）。
-# 使い方は .claude/docs/handoff.md を参照。
+# 使い方は docs/handoff.md を参照。
 #
 # メモの書式（wrap スキルが書く。ここの読み取りと一致させること）:
 #   # <作業名>
