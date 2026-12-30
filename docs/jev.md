@@ -66,7 +66,7 @@ TYPESAFE_BASE_URL=https://openrouter.ai/api
 
 次の両方がそろったときだけ jev に問う。
 
-1. ステージ済みファイルのうち `testing.sourcePatterns` に一致するものがあり、`testing.testPatterns` に一致するものが1つも無い（[project-config.md](../../docs/project-config.md) 参照。project.json か `testing` キーが無ければこの判定は行わない）
+1. ステージ済みファイルのうち `testing.sourcePatterns` に一致するものがあり、`testing.testPatterns` に一致するものが1つも無い（[project-config.md](project-config.md) 参照。project.json か `testing` キーが無ければこの判定は行わない）
 2. jev が「挙動を変える」と答えた確率がしきい値以上
 
 ### コミットの種類
@@ -75,7 +75,7 @@ TYPESAFE_BASE_URL=https://openrouter.ai/api
 
 メッセージ先頭の `feat:` 等が、変更内容と合っているかを問う。
 
-メッセージ先頭が `feat|fix|refactor|docs|chore:` のときだけ問う（それ以外はスキップ）。jev の選んだ種類がメッセージと違い、かつ confidence がしきい値以上のときに指摘する。種類の定義は [git-rules.md](../../docs/git-rules.md) の「コミットメッセージ規約」の表と同じ。
+メッセージ先頭が `feat|fix|refactor|docs|chore:` のときだけ問う（それ以外はスキップ）。jev の選んだ種類がメッセージと違い、かつ confidence がしきい値以上のときに指摘する。種類の定義は [git-rules.md](git-rules.md) の「コミットメッセージ規約」の表と同じ。
 
 ### README の同期漏れ
 

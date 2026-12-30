@@ -43,4 +43,4 @@ SessionStart フックの一覧表示が先頭3行を読むため、この書式
 ## 注意事項
 
 - メモは `.gitignore` 対象（git で管理しない）
-- 全体の流れと jev が無い場合の動作は [.claude/docs/handoff.md](../../docs/handoff.md) を参照
+- 全体の流れと jev が無い場合の動作は [docs/handoff.md](../../../docs/handoff.md) を参照
