@@ -13,6 +13,10 @@ obj/
 __pycache__/
 *.py[cod]
 
+# Next.js / TypeScript が自動生成するファイル
+next-env.d.ts
+*.tsbuildinfo
+
 # 実行時のログ（/server:start が出力する）
 /logs/
 
