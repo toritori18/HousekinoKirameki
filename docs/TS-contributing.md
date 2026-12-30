@@ -1,6 +1,7 @@
 # コントリビュートガイド（TypeScript）
 
-対象は `.ts` / `.tsx` / `.mjs` / `.css`。`.claude/` 配下の `.ps1` は [powershell-contributing.md](powershell-contributing.md) を参照。
+対象は `.ts` / `.tsx` / `.mjs` / `.css`。
+`.claude/` 配下の `.ps1` は [powershell-contributing.md](powershell-contributing.md) を参照。
 
 ## 開発フロー
 
@@ -14,15 +15,19 @@
 
 ### 言語・型
 
-- アプリケーションのロジックは TypeScript（`.ts` / `.tsx`）で書く。`.mjs` はビルドツールの設定ファイルに限る
-- `any` 型は使用禁止。不明な型は `unknown` を使い、型ガードで絞り込む
-- `tsconfig.json` の `strict: true` と、ESLint の `@typescript-eslint/no-explicit-any` により自動チェックされる
+- アプリケーションのロジックは TypeScript（`.ts` / `.tsx`）で書く。
+  `.mjs` はビルドツールの設定ファイルに限る
+- `any` 型は使用禁止。
+  不明な型は `unknown` を使い、型ガードで絞り込む
+- `tsconfig.json` の `strict: true` と、
+  ESLint の `@typescript-eslint/no-explicit-any` により自動チェックされる
 
 ### ファイル・命名
 
 - コンポーネントファイル・クラスは PascalCase（例: `GameCard.tsx`）
 - 関数・変数・型フィールドは camelCase（例: `shortDescription`）
-- インポートパスは `@/` エイリアスを使用し、相対パス（`../../`）は使わない（`tsconfig.json` の `paths` で定義）
+- インポートパスは `@/` エイリアスを使用し、
+  相対パス（`../../`）は使わない（`tsconfig.json` の `paths` で定義）
 
 ### ディレクトリ
 
@@ -42,12 +47,15 @@
 
 ### スタイル
 
-スタイリングの方針（CSS フレームワークを使うか、CSS Modules を使うか等）はプロジェクトごとに決め、**決めた内容をこの節に追記すること**。方針が書かれていない状態で新しいスタイルの書き方を持ち込まない。
+スタイリングの方針（CSS フレームワークを使うか、CSS Modules を使うか等）はプロジェクトごとに決め、
+**決めた内容をこの節に追記すること**。
+方針が書かれていない状態で新しいスタイルの書き方を持ち込まない。
 
 ### コメント
 
 - コメントは日本語で書く
-- 自明な処理にコメントは書かない。「なぜそうしているか」が非自明な場合のみ書く
+- 自明な処理にコメントは書かない。
+  「なぜそうしているか」が非自明な場合のみ書く
 - 関数・クラス・型には JSDoc コメントを記載する（`@param`、`@returns`、`@throws` を含む）
 - `if` / `for` などの分岐・ループには `//` でその意図を説明するコメントを記載する
 
@@ -70,7 +78,8 @@ function validateToken(token: string): boolean {
 
 ### ブロック
 
-- `if` / `for` などのブロックは、1行であっても必ず `{}` で囲む（省略しない）。ESLint の `curly` ルールで強制される
+- `if` / `for` などのブロックは、1行であっても必ず `{}` で囲む（省略しない）。
+  ESLint の `curly` ルールで強制される
 
 例：
 ```ts
@@ -100,7 +109,9 @@ if (isValid) return true;
 - 存在しない npm パッケージ・API・メソッドの使用（実装前に [.claude/factcheck.md](../.claude/factcheck.md) のチェックリストに従い実在確認する）
 - `any` 型の使用（ESLint により `error` として検出される）
 - `console.log` を本番コードに残すこと（ESLint により `error` として検出される）
-  - `console.warn` / `console.error` は許可する。意図して残す障害ログは対象外であり、デバッグ目的の出力を消し忘れないことが `no-console` の狙いであるため
+  - `console.warn` / `console.error` は許可する。
+    意図して残す障害ログは対象外であり、
+    デバッグ目的の出力を消し忘れないことが `no-console` の狙いであるため
 - APIキー・シークレットのコードへの直書き（必ず `.env.local` 経由で参照する）
 - `.env.local` の git へのコミット
 
