@@ -1,6 +1,6 @@
 # 宝石のきらめき CPU対戦ゲーム
 
-ボードゲーム「宝石のきらめき（Splendor）」を、ブラウザでコンピュータと対戦できるようにするプロジェクトです。方向性は [docs/direction-proposal.md](docs/direction-proposal.md) にまとめています。
+ボードゲーム「宝石の煌き（Splendor）」と同じ遊び方のゲームを、ブラウザでコンピュータと対戦できるようにするプロジェクトです。ルールは既存ゲームに準拠し（[docs/rules.md](docs/rules.md)）、ゲーム名とカード・パトロンの一覧は独自にします（仮題: 宝石商の工房。[docs/requirements.md](docs/requirements.md)）。方向性は [docs/direction-proposal.md](docs/direction-proposal.md) にまとめています。
 
 ## 機能
 
@@ -79,8 +79,9 @@ HousekinoKirameki/
     ├── powershell-contributing.md # PowerShell の規約
     ├── jev.md              # jev による開発支援（API キー・設定・使い方）
     ├── handoff.md          # 作業の引き継ぎメモ
-    ├── direction-proposal.md # ゲームの方向性（宝石のきらめき）
-    └── sql/                # SQLファイル（マイグレーション・初期データ等）
+    ├── requirements.md     # M1 の要件定義
+    ├── rules.md            # ゲームのルール
+    └── direction-proposal.md # ゲームの方向性（宝石のきらめき）
 ```
 
 `src/` と `tests/` は /setup でスタックの雛形が展開されます。言語ごとの規約ドキュメント（`docs/TS-contributing.md` 等）も同時に配置されます。
@@ -118,7 +119,7 @@ Claude Code で使えるカスタムスラッシュコマンドの一覧です�
 | `/check` | ドキュメント検査 → lint → 型検査 → テスト → ビルドの一括総点検 | `check.ps1` | **プッシュ・デプロイ前** |
 | `/build` | 本番用ビルド | `run.ps1 build` | デプロイ前の確認 |
 | `/deploy` | デプロイ手順の案内（PR マージ → 自動デプロイ） | `deploy.md` 参照 | リリース時 |
-| `/db:migrate` | DB のスキーマ変更（`docs/sql/` の SQL 適用等） | `db/migrate.md` 参照 | スキーマ変更時 |
+| `/db:migrate` | DB のスキーマ変更（SQL の適用等） | `db/migrate.md` 参照 | スキーマ変更時 |
 
 `/lint`・`/format`・`/typecheck`・`/test`・`/build` と `/check` の各ステップは、`.claude/project.json` に定義されたコマンドを実行します。ツールを導入していない項目は「設定されていません」と表示されます（エラーではありません）。
 
@@ -191,6 +192,8 @@ Claude Code が特定のタスクを委譲するサブエージェントの一�
 - [コントリビュートガイド（PowerShell）](docs/powershell-contributing.md)
 - [jev による開発支援](docs/jev.md)
 - [作業の引き継ぎメモ](docs/handoff.md)
+- [M1 の要件定義](docs/requirements.md)
+- [ゲームのルール](docs/rules.md)
 - [ゲームの方向性（宝石のきらめき）](docs/direction-proposal.md)
 
 言語ごとのコントリビュートガイドは /setup で `docs/` に配置されます（`docs/TS-contributing.md`・`docs/CS-contributing.md`・`docs/PY-contributing.md`）。
