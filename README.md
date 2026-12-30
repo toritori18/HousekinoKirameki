@@ -22,8 +22,6 @@
 | スタック | 内容 | 主なコマンド |
 |---|---|---|
 | `nextjs-ts` | Next.js (Pages Router) + TypeScript + Vitest + Prettier | `npm run lint` / `npm run typecheck` / `npm run test` / `npm run build` |
-| `dotnet` | .NET (C#) + xUnit | `dotnet format` / `dotnet test` / `dotnet build` |
-| `python` | Python + ruff + mypy + pytest | `ruff check` / `ruff format` / `mypy` / `pytest` |
 
 どれにも当てはまらない場合は、新しいプロファイルを作って追加できます（[docs/project-config.md](docs/project-config.md) の「スタックを追加するには」）。
 
@@ -66,11 +64,9 @@ HousekinoKirameki/
 ├── src/                    # ソースコード（/setup で展開される）
 ├── tests/                  # テスト（/setup で展開される）
 ├── stacks/                 # 言語・フレームワークごとのプロファイル
-│   ├── nextjs-ts/
-│   │   ├── stack.json      # .claude/project.json の元になる定義
-│   │   └── files/          # ルートへ展開するファイル（依存定義・規約ドキュメント・雛形ディレクトリ）
-│   ├── dotnet/
-│   └── python/
+│   └── nextjs-ts/
+│       ├── stack.json      # .claude/project.json の元になる定義
+│       └── files/          # ルートへ展開するファイル（依存定義・規約ドキュメント・雛形ディレクトリ）
 └── docs/                   # ドキュメント
     ├── git-rules.md        # Git運用ルール
     ├── tech-stack.md       # 技術スタック
@@ -196,4 +192,4 @@ Claude Code が特定のタスクを委譲するサブエージェントの一�
 - [ゲームのルール](docs/rules.md)
 - [ゲームの方向性（宝石のきらめき）](docs/direction-proposal.md)
 
-言語ごとのコントリビュートガイドは /setup で `docs/` に配置されます（`docs/TS-contributing.md`・`docs/CS-contributing.md`・`docs/PY-contributing.md`）。
+言語ごとのコントリビュートガイドは /setup で `docs/` に配置されます（`docs/TS-contributing.md`）。
