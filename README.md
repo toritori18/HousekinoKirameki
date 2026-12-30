@@ -1,6 +1,10 @@
 # 宝石のきらめき CPU対戦ゲーム
 
-ボードゲーム「宝石の煌き（Splendor）」と同じ遊び方のゲームを、ブラウザでコンピュータと対戦できるようにするプロジェクトです。ルールは既存ゲームに準拠し（[docs/rules.md](docs/rules.md)）、ゲーム名とカード・パトロンの一覧は独自にします（仮題: 宝石商の工房。[docs/requirements.md](docs/requirements.md)）。方向性は [docs/direction-proposal.md](docs/direction-proposal.md) にまとめています。
+ボードゲーム「宝石の煌き（Splendor）」と同じ遊び方のゲームを、
+ブラウザでコンピュータと対戦できるようにするプロジェクトです。
+ルールは既存ゲームに準拠し（[docs/rules.md](docs/rules.md)）、
+ゲーム名とカード・パトロンの一覧は独自にします（仮題: 宝石商の工房。[docs/requirements.md](docs/requirements.md)）。
+方向性は [docs/direction-proposal.md](docs/direction-proposal.md) にまとめています。
 
 ## 機能
 
@@ -9,21 +13,26 @@
 
 ## このひな形について
 
-言語・フレームワークに依存しない開発運用の仕組み（スラッシュコマンド・サブエージェント・フック・Git 運用ルール）を共通部分として持ち、**言語ごとに変わる設定はスタックとして差し替える**構成になっています。
+言語・フレームワークに依存しない開発運用の仕組み（スラッシュコマンド・サブエージェント・フック・Git 運用ルール）を共通部分として持ち、
+**言語ごとに変わる設定はスタックとして差し替える**構成になっています。
 
 - 共通部分 — `.claude/`（コマンド・エージェント・スキル・フック）と `docs/` の運用ルール
-- 言語ごとの設定 — `stacks/` 配下のプロファイル。/setup で選んだものがリポジトリのルートへ展開される
-- 展開結果の要 — `.claude/project.json`。「このプロジェクトで lint とは何を実行することか」を定義する（[docs/project-config.md](docs/project-config.md)）
+- 言語ごとの設定 — `stacks/` 配下のプロファイル。
+  /setup で選んだものがリポジトリのルートへ展開される
+- 展開結果の要 — `.claude/project.json`。
+  「このプロジェクトで lint とは何を実行することか」を定義する（[docs/project-config.md](docs/project-config.md)）
 
 ## スタック
 
-/setup で選べるスタックの一覧です。実体は `stacks/<スタック名>/` にあります。
+/setup で選べるスタックの一覧です。
+実体は `stacks/<スタック名>/` にあります。
 
 | スタック | 内容 | 主なコマンド |
 |---|---|---|
 | `nextjs-ts` | Next.js (Pages Router) + TypeScript + Vitest + Prettier | `npm run lint` / `npm run typecheck` / `npm run test` / `npm run build` |
 
-どれにも当てはまらない場合は、新しいプロファイルを作って追加できます（[docs/project-config.md](docs/project-config.md) の「スタックを追加するには」）。
+どれにも当てはまらない場合は、
+新しいプロファイルを作って追加できます（[docs/project-config.md](docs/project-config.md) の「スタックを追加するには」）。
 
 ## ディレクトリ構成
 
@@ -81,7 +90,8 @@ HousekinoKirameki/
     └── direction-proposal.md # ゲームの方向性（宝石のきらめき）
 ```
 
-`src/` と `tests/` は /setup でスタックの雛形が展開されます。言語ごとの規約ドキュメント（`docs/TS-contributing.md` 等）も同時に配置されます。
+`src/` と `tests/` は /setup でスタックの雛形が展開されます。
+言語ごとの規約ドキュメント（`docs/TS-contributing.md` 等）も同時に配置されます。
 
 ## 技術スタック
 
@@ -118,7 +128,9 @@ Claude Code で使えるカスタムスラッシュコマンドの一覧です�
 | `/deploy` | デプロイ手順の案内（PR マージ → 自動デプロイ） | `deploy.md` 参照 | リリース時 |
 | `/db:migrate` | DB のスキーマ変更（SQL の適用等） | `db/migrate.md` 参照 | スキーマ変更時 |
 
-`/lint`・`/format`・`/typecheck`・`/test`・`/build` と `/check` の各ステップは、`.claude/project.json` に定義されたコマンドを実行します。ツールを導入していない項目は「設定されていません」と表示されます（エラーではありません）。
+`/lint`・`/format`・`/typecheck`・`/test`・`/build` と `/check` の各ステップは、
+`.claude/project.json` に定義されたコマンドを実行します。
+ツールを導入していない項目は「設定されていません」と表示されます（エラーではありません）。
 
 ### Git
 
@@ -158,7 +170,8 @@ Claude Code で使えるカスタムスラッシュコマンドの一覧です�
 ### コマンドを追加するには
 
 1. `.claude/commands/` に `<コマンド名>.md` を作成する（サブフォルダは `:` 区切りの名前空間になる。例: `git/pr.md` → `/git:pr`）
-2. ファイル本文に Claude への指示を書く。`$ARGUMENTS` で引数を受け取れる
+2. ファイル本文に Claude への指示を書く。
+   `$ARGUMENTS` で引数を受け取れる
 3. この一覧表にも行を追加する
 
 ## サブエージェント
