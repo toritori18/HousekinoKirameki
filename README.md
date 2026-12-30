@@ -1,6 +1,6 @@
 # 宝石のきらめき CPU対戦ゲーム
 
-ボードゲーム「宝石のきらめき（Splendor）」を、ブラウザでコンピュータと対戦できるようにするプロジェクトです。方向性は [docs/direction-proposal.md](docs/direction-proposal.md) にまとめています。
+ボードゲーム「宝石の煌き（Splendor）」と同じ遊び方のゲームを、ブラウザでコンピュータと対戦できるようにするプロジェクトです。ルールは既存ゲームに準拠し（[docs/rules.md](docs/rules.md)）、ゲーム名とカード・パトロンの一覧は独自にします（仮題: 宝石商の工房。[docs/requirements.md](docs/requirements.md)）。方向性は [docs/direction-proposal.md](docs/direction-proposal.md) にまとめています。
 
 ## 機能
 
@@ -79,6 +79,8 @@ HousekinoKirameki/
     ├── powershell-contributing.md # PowerShell の規約
     ├── jev.md              # jev による開発支援（API キー・設定・使い方）
     ├── handoff.md          # 作業の引き継ぎメモ
+    ├── requirements.md     # M1 の要件定義
+    ├── rules.md            # ゲームのルール
     ├── direction-proposal.md # ゲームの方向性（宝石のきらめき）
     └── sql/                # SQLファイル（マイグレーション・初期データ等）
 ```
@@ -191,6 +193,8 @@ Claude Code が特定のタスクを委譲するサブエージェントの一�
 - [コントリビュートガイド（PowerShell）](docs/powershell-contributing.md)
 - [jev による開発支援](docs/jev.md)
 - [作業の引き継ぎメモ](docs/handoff.md)
+- [M1 の要件定義](docs/requirements.md)
+- [ゲームのルール](docs/rules.md)
 - [ゲームの方向性（宝石のきらめき）](docs/direction-proposal.md)
 
 言語ごとのコントリビュートガイドは /setup で `docs/` に配置されます（`docs/TS-contributing.md`・`docs/CS-contributing.md`・`docs/PY-contributing.md`）。
