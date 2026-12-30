@@ -1,7 +1,7 @@
 ﻿# UserPromptSubmit フック: プロンプトの送信ごとに jev へ次の2つを問い、提案を additionalContext として注入する。
 #   handoffSelect: セッション最初の依頼が、どの引き継ぎメモの続きか（該当メモの全文を注入）
 #   topicShift   : 2回目以降の依頼が、基準の作業とは無関係な別の作業か（wrap と /clear の提案を注入）
-# 全体の流れは docs/handoff.md、モード・しきい値は docs/jev.md を参照。
+# 全体の流れは .claude/docs/handoff.md、モード・しきい値は .claude/docs/jev.md を参照。
 #
 # 方針: 注入するのは提案だけで、プロンプトを決してブロックしない（enforce でも shadow と同じ扱い）。
 #   decision: block も exit 2 も使わない。どんな失敗（API キー無し・通信失敗・タイムアウト・例外）でも

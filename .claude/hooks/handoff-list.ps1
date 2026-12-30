@@ -1,6 +1,6 @@
 ﻿# SessionStart フック（startup / clear / compact）: 引き継ぎメモ（.claude/handoff/*.md）の一覧を Claude に渡し、
 # そのセッションの状態ファイル（.claude/handoff/.state/<session_id>.json）を初期化する。
-# jev には依存しない（API キーが無くても動く）。全体の流れは docs/handoff.md を参照。
+# jev には依存しない（API キーが無くても動く）。全体の流れは .claude/docs/handoff.md を参照。
 #
 # 安全側の設計: どんな失敗でも例外で落とさず、必ず exit 0 で終わる。
 #   stdout に出すのは JSON 1つだけ（メモが無いときは何も出さない）。
