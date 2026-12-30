@@ -1,26 +1,29 @@
 # jev による開発支援
 
-jev は TypeSafe AI の判断専用モデルで、文章は作らず、「はい/いいえ」（noul = 確率）・選択肢（choice）・点数（score = 段階評価）の判断だけを確率付きで返す API である。
+jev は TypeSafe AI の判断専用モデルで、文章は作らず、
+「はい/いいえ」（noul = 確率）・選択肢（choice）・点数（score = 段階評価）の判断だけを確率付きで返す API である。
 このプロジェクトでは、開発中のうっかりミスを見つける係として使っている。
 API 仕様の出典: <https://docs.typesafe.ai/api> 、<https://docs.typesafe.ai/introduction/quickstart>
 
 ## 機能一覧
 
-| 機能 | ひと言で | いつ動くか | 今のモード | 詳細 |
-|---|---|---|---|---|
-| tests | テストの追加漏れを見つける | コミット時（/git:push） | 記録と警告のみ（shadow） | [テスト追加漏れ](#テスト追加漏れ) |
-| commitType | `feat:` などの種類が変更内容と合うかを見る | コミット時（/git:push） | 記録と警告のみ（shadow） | [コミットの種類](#コミットの種類) |
-| readmeSync | README.md の同期漏れを見つける | コミット時（/git:push） | 記録と警告のみ（shadow） | [README の同期漏れ](#readme-の同期漏れ) |
-| sources | 実装の報告の出典の書き忘れを見つける | 応答の終了時（Stop フック） | 記録のみ（shadow） | [出典の有無](#出典の有無) |
-| handoffSelect | 最初の依頼がどの引き継ぎメモの続きかを探す | 最初の依頼の送信時（UserPromptSubmit フック） | メモを渡す（shadow） | [handoff.md](handoff.md) |
-| topicShift | 別の作業への話題の切り替わりに気づく | 2回目以降の依頼の送信時（UserPromptSubmit フック） | 提案を渡す（shadow） | [handoff.md](handoff.md) |
-| selectDocs | 作業前に読むべき資料を選ぶ | スキル `jev-select-docs` の実行時 | モードの指定なし | [資料選び](#資料選び) |
+| 機能 | 概要 | いつ動くか |
+|---|---|---|
+| tests | テストの追加漏れを見つける | コミット時（/git:push） |
+| commitType | `feat:` などの種類が変更内容と合うかを見る | コミット時（/git:push） |
+| readmeSync | README.md の同期漏れを見つける | コミット時（/git:push） |
+| sources | 実装の報告の出典の書き忘れを見つける | 応答の終了時（Stop フック） |
+| handoffSelect | 最初の依頼がどの引き継ぎメモの続きかを探す | 最初の依頼の送信時（UserPromptSubmit フック） |
+| topicShift | 別の作業への話題の切り替わりに気づく | 2回目以降の依頼の送信時（UserPromptSubmit フック） |
+| selectDocs | 作業前に読むべき資料を選ぶ | スキル `jev-select-docs` の実行時 |
 
-API キーが無ければ、すべて何もしない（資料選びは、スキップした旨を1行表示する）。
+今はどの機能もお試し運転で、問題を見つけても作業は止めない（[モード](#モード)）。
+API キーが無ければ、何もしない。
 
 ## 使い始めるには
 
-`.env.local` に次の行を追記する（`.env.example` にも同じ行がコメントで載っている）。環境変数 `TYPESAFE_API_KEY` が設定されていればそちらを優先する。
+`.env.local` に次の行を追記する（`.env.example` にも同じ行がコメントで載っている）。
+環境変数 `TYPESAFE_API_KEY` が設定されていればそちらを優先する。
 
 ```
 TYPESAFE_API_KEY=（取得したキー）
@@ -28,16 +31,22 @@ TYPESAFE_API_KEY=（取得したキー）
 
 ### OpenRouter のキーを使う場合
 
-OpenRouter のキーを使うときは、`.env.local` に次の2行を書く。料金は OpenRouter のクレジットから引かれる。OpenRouter のキーを既定の接続先（api.typesafe.ai）へ送ると `http-401` で失敗する。
+OpenRouter のキーを使うときは、`.env.local` に次の2行を書く。
+料金は OpenRouter のクレジットから引かれる。
+OpenRouter のキーを既定の接続先（api.typesafe.ai）へ送ると `http-401` で失敗する。
 
 ```
 TYPESAFE_API_KEY=（OpenRouter のキー）
 TYPESAFE_BASE_URL=https://openrouter.ai/api
 ```
 
-接続先は `/v1/systemone` を付けた `https://openrouter.ai/api/v1/systemone` になり、モデル ID は `jev-latest` → `~typesafe/jev-latest`、それ以外（例 `jev-1.13`）→ `typesafe/jev-1.13` に自動変換される（`/` を含む ID はそのまま）。
+接続先は `/v1/systemone` を付けた `https://openrouter.ai/api/v1/systemone` になり、
+モデル ID は `jev-latest` → `~typesafe/jev-latest`、
+それ以外（例 `jev-1.13`）→ `typesafe/jev-1.13` に自動変換される（`/` を含む ID はそのまま）。
 
-接続先の決定順: 環境変数 `TYPESAFE_BASE_URL` > `.env.local` の `TYPESAFE_BASE_URL=` > config.json の `baseUrl` > 既定。ログには `provider`（`typesafe` / `openrouter`）と、返ってきた場合は `cost` を記録する。
+接続先の決定順: 環境変数 `TYPESAFE_BASE_URL` > `.env.local` の `TYPESAFE_BASE_URL=` > config.json の `baseUrl` > 既定。
+ログには `provider`（`typesafe` / `openrouter`）と、
+返ってきた場合は `cost` を記録する。
 
 出典: <https://openrouter.ai/docs/guides/community/typesafe-sdk.md> 、<https://openrouter.ai/docs/guides/community/jev.md>
 
@@ -49,75 +58,109 @@ TYPESAFE_BASE_URL=https://openrouter.ai/api
 
 開発中の「意味の判断」を、コードの外で安く速く行わせるために使う。
 
-- **jev を使わないプロジェクトの邪魔をしない。** API キーが無ければ何も送らず、正常終了する。表示は機能によって異なる
+- **jev を使わないプロジェクトの邪魔をしない。**
+  API キーが無ければ何も送らず、正常終了する。
+  表示は機能によって異なる
   - コミット時の判定: 何も表示しない
   - 資料選び: 「jev をスキップしました。資料は自分で選んでください」を1行表示する（結果が空では、使えないのか該当なしなのか区別できないため）
-- **コードの条件 AND jev の判定がそろったときだけ指摘する。** jev 単独では止めない
-- **最初は記録だけ（shadow）。** 精度をログで確認してから enforce に切り替える
-- API キーと送信本文（資料の抜粋・差分・コミットメッセージ・応答本文（末尾 8000 文字））は、ログにも画面にも残さない
+- **コードの条件 AND jev の判定がそろったときだけ指摘する。**
+  jev 単独では止めない
+- **最初は記録だけ（shadow）。**
+  精度をログで確認してから enforce に切り替える
+- API キーと送信本文（資料の抜粋・差分・コミットメッセージ・応答本文（末尾 8000 文字））は、
+  ログにも画面にも残さない
 
 ## 各機能の詳しい説明
 
-### テスト追加漏れ
+### `tests: テスト追加漏れ`
 
 - 実体: `.claude/jev/check-commit.ps1`（/git:push から呼ばれる）
 
-ソースが変わりテストが変わっていないコミットで、「この変更はプログラムの挙動を変えるか」を問う。
+ソースが変わりテストが変わっていないコミットで、
+「この変更はプログラムの挙動を変えるか」を問う。
 
 次の両方がそろったときだけ jev に問う。
 
-1. ステージ済みファイルのうち `testing.sourcePatterns` に一致するものがあり、`testing.testPatterns` に一致するものが1つも無い（[project-config.md](project-config.md) 参照。project.json か `testing` キーが無ければこの判定は行わない）
+1. ステージ済みファイルのうち `testing.sourcePatterns` に一致するものがあり、
+   `testing.testPatterns` に一致するものが1つも無い（[project-config.md](project-config.md) 参照。project.json か `testing` キーが無ければこの判定は行わない）
 2. jev が「挙動を変える」と答えた確率がしきい値以上
 
-### コミットの種類
+### `commitType: コミットの種類`
 
 - 実体: `.claude/jev/check-commit.ps1`（/git:push から呼ばれる）
 
 メッセージ先頭の `feat:` 等が、変更内容と合っているかを問う。
 
-メッセージ先頭が `feat|fix|refactor|docs|chore:` のときだけ問う（それ以外はスキップ）。jev の選んだ種類がメッセージと違い、かつ confidence がしきい値以上のときに指摘する。種類の定義は [git-rules.md](git-rules.md) の「コミットメッセージ規約」の表と同じ。
+メッセージ先頭が `feat|fix|refactor|docs|chore:` のときだけ問う（それ以外はスキップ）。
+jev の選んだ種類がメッセージと違い、
+かつ confidence がしきい値以上のときに指摘する。
+種類の定義は [git-rules.md](git-rules.md) の「コミットメッセージ規約」の表と同じ。
 
-### README の同期漏れ
+### `readmeSync: README の同期漏れ`
 
 - 実体: `.claude/jev/check-commit.ps1`（/git:push から呼ばれる）
 
-コマンド・エージェント・スキル・スタックの変更や、ファイルの追加・削除・リネームがあるのに README.md がステージされていないコミットで、「README.md への反映が必要な変更か」を問う。
+コマンド・エージェント・スキル・スタックの変更や、
+ファイルの追加・削除・リネームがあるのに README.md がステージされていないコミットで、
+「README.md への反映が必要な変更か」を問う。
 
-CLAUDE.md の「コマンド・サブエージェント・スキル・スタック・ディレクトリ構成を変更したら readme-syncer エージェントで README.md を同期する」の漏れを検出する。次の3つがそろったときだけ指摘する（1・2 が成立したときだけ jev に問う）。
+CLAUDE.md の「コマンド・サブエージェント・スキル・スタック・ディレクトリ構成を変更したら readme-syncer エージェントで README.md を同期する」の漏れを検出する。
+次の3つがそろったときだけ指摘する（1・2 が成立したときだけ jev に問う）。
 
-1. ステージ済みファイル（`git diff --cached --name-status`）に監視対象の変更がある。監視対象は次のいずれか
-   - `features.readmeSync.watchPatterns`（`-like` のワイルドカード。既定は `.claude/commands/*`、`.claude/agents/*`、`.claude/skills/*`、`stacks/*`）に一致するファイル（状態は問わない）。`stacks/` は /setup が展開するスタック定義の置き場
+1. ステージ済みファイル（`git diff --cached --name-status`）に監視対象の変更がある。
+   監視対象は次のいずれか
+   - `features.readmeSync.watchPatterns`（`-like` のワイルドカード。既定は `.claude/commands/*`、`.claude/agents/*`、`.claude/skills/*`、`stacks/*`）に一致するファイル（状態は問わない）。
+     `stacks/` は /setup が展開するスタック定義の置き場
    - 上記以外でも、追加・削除・リネーム（A / D / R）されたファイル（ディレクトリ構成の変更の候補）
 2. README.md がステージされていない
 3. jev が「README.md への反映が必要」と答えた確率がしきい値以上（質問は `questions/readme-sync.json` の `needsReadmeUpdate`。既存のコマンド等の中身の修正だけで、名前・役割・使い方・ファイル構成が変わらないなら「いいえ」）
 
-jev に送る state は、監視対象の変更ファイル一覧（状態つき）、その差分の先頭 200 行（最大 20000 文字）、README.md の本文（先頭 20000 文字）。指摘文には「readme-syncer エージェントで README.md を同期してください」を含める。質問定義・README.md が読めない場合は、この機能だけ静かにスキップする。
+jev に送る state は、監視対象の変更ファイル一覧（状態つき）、
+その差分の先頭 200 行（最大 20000 文字）、README.md の本文（先頭 20000 文字）。
+指摘文には「readme-syncer エージェントで README.md を同期してください」を含める。
+質問定義・README.md が読めない場合は、この機能だけ静かにスキップする。
 
 ### 3つが同時に該当するとき
 
-テスト追加漏れ・コミットの種類・README の同期漏れは、該当するものを1リクエストにまとめて問う。それぞれのモードは個別に解決する。
+テスト追加漏れ・コミットの種類・README の同期漏れは、
+該当するものを1リクエストにまとめて問う。
+それぞれのモードは個別に解決する。
 
-### 出典の有無
+### `sources: 出典の有無`
 
-- 実体: Stop フック（`.claude/hooks/stop-check-sources.ps1`）、質問定義 `questions/sources.json`
+- 実体: Stop フック（`.claude/hooks/stop-check-sources.ps1`）、
+  質問定義 `questions/sources.json`
 
-ソースの未コミット変更があるとき、応答が実装報告であり（`isImplementation`）かつ出典または「出典なし」が含まれていない（`hasSources`）場合だけ指摘する。
+ソースの未コミット変更があるとき、
+応答が実装報告であり（`isImplementation`）かつ出典または「出典なし」が含まれていない（`hasSources`）場合だけ指摘する。
 
-ソースの判定は project.json の `testing.sourcePatterns`、無ければ `contributing` の拡張子（`.md` / `.ps1` の変更は対象外）で行い、どちらも無ければ判定しない。`stop_hook_active` が true のとき・変更集合が前回判定時と同じとき・判定に失敗したときは何もしない。enforce は `decision: block`、shadow はログに記録するだけで何も返さない。フックの登録は `.claude/settings.json`。
+ソースの判定は project.json の `testing.sourcePatterns`、
+無ければ `contributing` の拡張子（`.md` / `.ps1` の変更は対象外）で行い、
+どちらも無ければ判定しない。
+`stop_hook_active` が true のとき・変更集合が前回判定時と同じとき・判定に失敗したときは何もしない。
+enforce は `decision: block`、shadow はログに記録するだけで何も返さない。
+フックの登録は `.claude/settings.json`。
 
-### 資料選び
+### `selectDocs: 資料選び`
 
 - 実体: `.claude/jev/select-docs.ps1`、スキル `jev-select-docs`
 
 作業内容に関係する資料を `docs/` と README.md から選ぶ。
 
-### handoffSelect・topicShift（引き継ぎメモとの連動）
+### `handoffSelect・topicShift: 引き継ぎメモとの連動`
 
 全体の流れ・メモの書式は [handoff.md](handoff.md) を参照。
 
-- 実体: UserPromptSubmit フック（`.claude/hooks/handoff-prompt.ps1`）、質問定義 `questions/handoff.json`（topicShift も同じ）
-- handoffSelect: セッション最初の依頼が、`.claude/handoff/` のどのメモの続きかを問う。該当すれば（確率がしきい値以上）メモの全文を注入する。
-- topicShift: 2回目以降の依頼が、基準の作業（読み込み中メモの「目的」、無ければ最初の依頼）とは無関係な別の作業かを問う。しきい値以上なら、wrap でメモを書き出し `/clear` で区切ることの提案を注入する。プロンプトは止めない
+- 実体: UserPromptSubmit フック（`.claude/hooks/handoff-prompt.ps1`）、
+  質問定義 `questions/handoff.json`（topicShift も同じ）
+- handoffSelect: セッション最初の依頼が、
+  `.claude/handoff/` のどのメモの続きかを問う。
+  該当すれば（確率がしきい値以上）メモの全文を注入する。
+- topicShift: 2回目以降の依頼が、
+  基準の作業（読み込み中メモの「目的」、無ければ最初の依頼）とは無関係な別の作業かを問う。
+  しきい値以上なら、
+  wrap でメモを書き出し `/clear` で区切ることの提案を注入する。
+  プロンプトは止めない
 
 ## 仕組みを直す人向け
 
@@ -139,9 +182,12 @@ Stop フック（sources）:
 | `enforce` | 指摘に該当すると `decision: block` で応答を差し戻す |
 | `off` | jev を呼ばない |
 
-shadow で `additionalContext` を返さないのは、Stop フックがそれを返すと会話が継続し、Claude がもう1ターン動いて利用料がかかるため。
+shadow で `additionalContext` を返さないのは、
+Stop フックがそれを返すと会話が継続し、
+Claude がもう1ターン動いて利用料がかかるため。
 
-Stop フックには `-SkipJev` が無い。回避するには `JEV_MODE_SOURCES=off` を設定する。
+Stop フックには `-SkipJev` が無い。
+回避するには `JEV_MODE_SOURCES=off` を設定する。
 
 UserPromptSubmit フック（handoffSelect / topicShift）:
 
@@ -158,7 +204,8 @@ UserPromptSubmit フック（handoffSelect / topicShift）:
 3. `.claude/jev/config.json` の `features.<機能名>.mode`
 4. `shadow`
 
-enforce で止まったときは、指摘に沿って直して再実行するか、`.claude/commands/git/push.ps1` に `-SkipJev` を付けて判定なしで続行する。
+enforce で止まったときは、指摘に沿って直して再実行するか、
+`.claude/commands/git/push.ps1` に `-SkipJev` を付けて判定なしで続行する。
 
 ### 設定（.claude/jev/config.json）
 
@@ -183,19 +230,31 @@ enforce で止まったときは、指摘に沿って直して再実行するか
 
 **readmeSync の threshold（0.7）、state に入れる README.md 本文の上限（20000 文字）は出典なし（暫定値）。**
 
-**しきい値（0.7 / 0.8 / 0.2。handoffSelect の 0.6、topicShift の 0.7、両者のタイムアウト 5 秒を含む）と候補数の上限（40）、抜粋の長さ（400 文字）、差分の行数（200 行）は出典の無い暫定値である。** JSON にはコメントを書けないため、ここに明記する。shadow のログ（下記）で実際の確率の分布を見て調整すること。
+**しきい値（0.7 / 0.8 / 0.2。handoffSelect の 0.6、topicShift の 0.7、両者のタイムアウト 5 秒を含む）と候補数の上限（40）、抜粋の長さ（400 文字）、差分の行数（200 行）は出典の無い暫定値である。**
+JSON にはコメントを書けないため、ここに明記する。
+shadow のログ（下記）で実際の確率の分布を見て調整すること。
 
-質問文は `.claude/jev/questions/*.json` にコードと分けて置いてある。質問 ID はモデルに送られないため、質問の意味は instructions に完全に書く必要がある。質問文も暫定であり、ログを見て改善する前提である。
+質問文は `.claude/jev/questions/*.json` にコードと分けて置いてある。
+質問 ID はモデルに送られないため、
+質問の意味は instructions に完全に書く必要がある。
+質問文も暫定であり、ログを見て改善する前提である。
 
 ### 記録（ログ）
 
-呼び出しごとに `.claude/jev/logs/YYYY-MM-DD.jsonl` へ1行の JSON を追記する（`.gitignore` 対象）。日時・機能・モード・skipped と理由・モデル・usage・各回答の値と確率・所要ミリ秒・最終判定を記録し、state と質問本文は記録しない。キー無し・off によるスキップは記録しない。書き込みに失敗しても本処理は止まらない。
+呼び出しごとに `.claude/jev/logs/YYYY-MM-DD.jsonl` へ1行の JSON を追記する（`.gitignore` 対象）。
+日時・機能・モード・skipped と理由・モデル・usage・各回答の値と確率・所要ミリ秒・最終判定を記録し、
+state と質問本文は記録しない。
+キー無し・off によるスキップは記録しない。
+書き込みに失敗しても本処理は止まらない。
 
-最終判定の値: `pass`（指摘なし）、`flagged-shadow`（shadow で通知）、`flagged-stop`（enforce で停止）、`skipped`（通信失敗など）、`no-answer`（回答が想定の形でなかった）、`listed:N`（資料選びで N 件を出力）。
+最終判定の値: `pass`（指摘なし）、`flagged-shadow`（shadow で通知）、
+`flagged-stop`（enforce で停止）、`skipped`（通信失敗など）、
+`no-answer`（回答が想定の形でなかった）、`listed:N`（資料選びで N 件を出力）。
 
 ### 共通部品
 
-`.claude/jev/lib/jev-client.ps1`（dot-source 用。単体実行しない）が次の関数を提供する。別の用途（Stop フック等）から使うときもこの部品を経由する。
+`.claude/jev/lib/jev-client.ps1`（dot-source 用。単体実行しない）が次の関数を提供する。
+別の用途（Stop フック等）から使うときもこの部品を経由する。
 
 | 関数 | 役割 |
 |---|---|

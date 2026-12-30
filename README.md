@@ -197,6 +197,7 @@ Claude Code が特定のタスクを委譲するサブエージェントの一�
 | `wrap` | 作業を中断・終了するときに、作業の引き継ぎメモを `.claude/handoff/` に書き出す（`/wrap` コマンドで実行） |
 | `retrospective` | 振り返り報告書の書き方・テンプレート（`retrospective-writer` が使用） |
 | `jev-select-docs` | 作業に着手する前に、読むべき資料を jev に選ばせて絞り込む（`coder` が実装前に実行） |
+| `format-docs` | 資料（`docs/` と README.md）の長い文章を句読点の後で改行する。文言は変えない（`readme-syncer` が使用。`/format-docs [対象]` でも実行できる） |
 
 ## ドキュメント
 
