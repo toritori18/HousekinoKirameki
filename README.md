@@ -45,6 +45,9 @@ HousekinoKirameki/
 │   ├── hooks/              # Git hooks・Claude Code フックスクリプト
 │   ├── agents/             # サブエージェント定義
 │   ├── skills/             # スキル定義
+│   ├── docs/               # 開発支援の仕組みの説明
+│   │   ├── jev.md          # jev による開発支援
+│   │   └── handoff.md      # 作業の引き継ぎメモ
 │   ├── jev/                # 開発支援（TypeSafe AI jev との連携。API キー無時は非動作）
 │   │   ├── lib/            # 共有ライブラリ
 │   │   ├── config.json     # 設定（動作モード等）
@@ -73,8 +76,6 @@ HousekinoKirameki/
     ├── development-setup.md # セットアップガイド
     ├── project-config.md   # .claude/project.json の仕様
     ├── powershell-contributing.md # PowerShell の規約
-    ├── jev.md              # jev による開発支援（API キー・設定・使い方）
-    ├── handoff.md          # 作業の引き継ぎメモ
     ├── requirements.md     # M1 の要件定義
     ├── rules.md            # ゲームのルール
     └── direction-proposal.md # ゲームの方向性（宝石のきらめき）
@@ -128,7 +129,7 @@ Claude Code で使えるカスタムスラッシュコマンドの一覧です�
 | `/git:status` | 変更ファイルの一覧を表示 | `git status` | 随時 |
 | `/git:diff` | 変更内容の差分を表示 | `git diff` | コミット前の確認 |
 | `/git:log` | コミット履歴を1行ずつ表示 | `git log --oneline` | 随時 |
-| `/git:push "<メッセージ>"` | シークレット・ブランチ（main 禁止・マージ済み）をチェックし、jev でテスト追加漏れ・コミット種類・README 同期漏れを判定してからコミット＆プッシュ（push 時に pre-push フックが機密情報チェックと /check を実行） | `git/push.ps1` | 作業の区切り |
+| `/git:push "<メッセージ>"` | シークレット・ブランチ（main 禁止・マージ済み）のチェックと jev による判定（[jev.md](.claude/docs/jev.md) 参照）の後にコミット＆プッシュ（push 時に pre-push フックが機密情報チェックと /check を実行） | `git/push.ps1` | 作業の区切り |
 | `/git:pr` | 現在のブランチから main への PR を作成 | `gh pr create` | プッシュ後 |
 | `/git:merge` | CI の成功を確認して PR を main へマージ | `gh pr merge` | PR 作成後 |
 | `/git:cleanup` | マージ済みのローカルブランチを整理（既定は一覧表示のみ） | `git/cleanup.ps1` | ブランチが溜まったとき |
@@ -186,8 +187,8 @@ Claude Code が特定のタスクを委譲するサブエージェントの一�
 - [Git運用ルール](docs/git-rules.md)
 - [プロジェクト設定（.claude/project.json）](docs/project-config.md)
 - [コントリビュートガイド（PowerShell）](docs/powershell-contributing.md)
-- [jev による開発支援](docs/jev.md)
-- [作業の引き継ぎメモ](docs/handoff.md)
+- [jev による開発支援](.claude/docs/jev.md)
+- [作業の引き継ぎメモ](.claude/docs/handoff.md)
 - [M1 の要件定義](docs/requirements.md)
 - [ゲームのルール](docs/rules.md)
 - [ゲームの方向性（宝石のきらめき）](docs/direction-proposal.md)

@@ -25,7 +25,7 @@ git status --porcelain
 
 ## jev による判定
 
-コミットの直前に、`.claude/jev/check-commit.ps1` が jev（型付きの判断を返す API）で次の3点を判定します。詳細は [docs/jev.md](../../../docs/jev.md) を参照してください。
+コミットの直前に、`.claude/jev/check-commit.ps1` が jev（型付きの判断を返す API）で次の3点を判定します。詳細は [.claude/docs/jev.md](../../docs/jev.md) を参照してください。
 
 - テスト追加漏れ（`.claude/project.json` の `testing` が定義されているときのみ）
 - コミットメッセージの種類（`feat:` など）が変更内容と合っているか
