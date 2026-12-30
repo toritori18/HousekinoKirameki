@@ -81,8 +81,7 @@ HousekinoKirameki/
     ├── handoff.md          # 作業の引き継ぎメモ
     ├── requirements.md     # M1 の要件定義
     ├── rules.md            # ゲームのルール
-    ├── direction-proposal.md # ゲームの方向性（宝石のきらめき）
-    └── sql/                # SQLファイル（マイグレーション・初期データ等）
+    └── direction-proposal.md # ゲームの方向性（宝石のきらめき）
 ```
 
 `src/` と `tests/` は /setup でスタックの雛形が展開されます。言語ごとの規約ドキュメント（`docs/TS-contributing.md` 等）も同時に配置されます。
@@ -120,7 +119,7 @@ Claude Code で使えるカスタムスラッシュコマンドの一覧です�
 | `/check` | ドキュメント検査 → lint → 型検査 → テスト → ビルドの一括総点検 | `check.ps1` | **プッシュ・デプロイ前** |
 | `/build` | 本番用ビルド | `run.ps1 build` | デプロイ前の確認 |
 | `/deploy` | デプロイ手順の案内（PR マージ → 自動デプロイ） | `deploy.md` 参照 | リリース時 |
-| `/db:migrate` | DB のスキーマ変更（`docs/sql/` の SQL 適用等） | `db/migrate.md` 参照 | スキーマ変更時 |
+| `/db:migrate` | DB のスキーマ変更（SQL の適用等） | `db/migrate.md` 参照 | スキーマ変更時 |
 
 `/lint`・`/format`・`/typecheck`・`/test`・`/build` と `/check` の各ステップは、`.claude/project.json` に定義されたコマンドを実行します。ツールを導入していない項目は「設定されていません」と表示されます（エラーではありません）。
 
