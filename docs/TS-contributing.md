@@ -35,6 +35,8 @@
 |---|---|
 | `src/pages/` | ページコンポーネント |
 | `src/components/` | 再利用可能なUIコンポーネント |
+| `src/engine/` | ゲームエンジン（UI に依存しない純粋な TypeScript。React・DOM を import しない） |
+| `src/bots/` | CPU（`Bot` interface とその実装） |
 | `src/types/` | 型定義（`named export` で公開） |
 | `src/utils/` | ユーティリティ関数 |
 | `src/data/` | 静的データ（JSON等） |
@@ -50,6 +52,15 @@
 スタイリングの方針（CSS フレームワークを使うか、CSS Modules を使うか等）はプロジェクトごとに決め、
 **決めた内容をこの節に追記すること**。
 方針が書かれていない状態で新しいスタイルの書き方を持ち込まない。
+
+このプロジェクトの方針:
+
+- CSS Modules を使う。
+  部品ごとに、同じ名前の `Xxx.module.css` を `Xxx.tsx` の隣に置く
+- 全体で使う色・フォント・余白は `src/styles/globals.css` に CSS 変数で書き、
+  `src/pages/_app.tsx` で読み込む
+- インラインの `style` 属性と、CSS フレームワークは使わない
+- 画像素材は使わず、宝石は CSS の図形と色で描く（[requirements.md](requirements.md)）
 
 ### コメント
 

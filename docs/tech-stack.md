@@ -16,7 +16,7 @@
 |---|---|
 | Next.js 16（Pages Router）+ React 19 | UIフレームワーク・ページルーティング |
 | TypeScript 5.9 | 言語（ゲームエンジンは UI から切り離した純粋な TypeScript で書く） |
-| 未定 | スタイリング |
+| CSS Modules（Next.js に組み込み） | スタイリング（部品ごとの `*.module.css` と、全体の `src/styles/globals.css`） |
 
 ## バックエンド
 

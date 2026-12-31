@@ -10,7 +10,8 @@
   - ルール（遊び方の仕組み）は既存ゲームに準拠する（[rules.md](rules.md)）
   - ゲーム名とカード・パトロンの一覧は独自にする（仮題: 宝石商の工房。[requirements.md](requirements.md)）
 - 実行形態: ブラウザで遊ぶ（Next.js + TypeScript。スタックは `nextjs-ts`）
-- 対戦人数: 2〜4人（人間1人 + CPU 1〜3体）
+- 対戦人数: 4人（人間1人 + CPU 3体）。
+  エンジンは2〜4人に対応させておく
 - CPU の強さ: 段階的に強くする（Random → Heuristic → Jev →（任意で）MCTS）
 - jev はコードを書かない。
   ゲームでは **CPU の判断の中身**を担当する

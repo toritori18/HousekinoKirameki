@@ -11,7 +11,7 @@
 現在は開発中で、ゲームはまだ実装されていません。
 次の機能を目指しています。
 
-- 2〜4人で対戦する（人間1人 + CPU 1〜3体）
+- 4人で対戦する（人間1人 + CPU 3体）
 - CPU の強さを段階的に選べる（Random → Heuristic → Jev）。
   最初の目標（M1）で作るのは Random と Heuristic まで
 
@@ -90,6 +90,7 @@ HousekinoKirameki/
     ├── jev.md              # jev による開発支援
     ├── handoff.md          # 作業の引き継ぎメモ
     ├── requirements.md     # M1 の要件定義
+    ├── design.md           # M1 の設計
     ├── rules.md            # ゲームのルール
     └── direction-proposal.md # ゲームの方向性（宝石のきらめき）
 ```
@@ -204,6 +205,7 @@ Claude Code が特定のタスクを委譲するサブエージェントの一�
 ### ゲームの資料
 
 - [M1 の要件定義](docs/requirements.md)
+- [M1 の設計](docs/design.md)
 - [ゲームのルール](docs/rules.md)
 - [ゲームの方向性（宝石のきらめき）](docs/direction-proposal.md)
 

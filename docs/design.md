@@ -1,0 +1,298 @@
+# 設計（M1）
+
+M1 の型・エンジンの API・CPU の interface・画面の設計。
+要件は [requirements.md](requirements.md)、
+ルールは [rules.md](rules.md) を参照する。
+
+## 1. 全体の構成
+
+```
+[画面 (React, src/pages・src/components)]
+        │ Action を渡す / GameState を受け取る
+        ▼
+[ゲームエンジン (純粋な TypeScript, src/engine)] ◀── [CPU (src/bots)]
+        │                                            ├ RandomBot
+        ▼                                            └ HeuristicBot
+[カード・パトロンのデータ (src/data)]
+```
+
+- エンジンは React にも DOM にも依存しない。
+  画面と CPU は、エンジンの関数だけを通して対局を進める
+- M1 はブラウザの中だけで動く（jev・API Route・保存は使わない）
+
+## 2. ディレクトリ
+
+| パス | 中身 |
+|---|---|
+| `src/types/game.ts` | 型の定義（`Color`・`TokenType`・`Card`・`Patron`・`GameState`・`PlayerView`・`Action` など） |
+| `src/engine/constants.ts` | ルールの数値と画面の定数（3章） |
+| `src/engine/rng.ts` | シード付きの乱数とシャッフル（4章） |
+| `src/engine/setup.ts` | `createGame` |
+| `src/engine/actions.ts` | `legalActions`・`actionKey` |
+| `src/engine/apply.ts` | `applyAction`（手番の終わりの処理を含む） |
+| `src/engine/view.ts` | `getPlayerView` |
+| `src/engine/result.ts` | `scoreOf`・`getResult` |
+| `src/engine/index.ts` | 上の関数をまとめて公開する |
+| `src/data/cards.ts`・`src/data/patrons.ts` | 独自のカード90枚・パトロン10枚 |
+| `src/bots/` | `Bot` interface・`RandomBot`・`HeuristicBot`・対局シミュレータ |
+| `src/components/` | 画面の部品（`*.tsx` と同名の `*.module.css`） |
+| `src/styles/globals.css` | 全体の色・フォントなど（`src/pages/_app.tsx` で読み込む） |
+| `tests/` | エンジン・データ・CPU のテスト（`*.test.ts`） |
+
+## 3. 定数（`src/engine/constants.ts`）
+
+ルールの数値はここにだけ書く（requirements.md の 3章）。
+出典が「ルールブック」のものは rules.md で照合済み。
+
+| 名前 | 値 | 出典 |
+|---|---|---|
+| `GEMS_BY_PLAYER_COUNT` | 2人: 4 / 3人: 5 / 4人: 7 | ルールブック |
+| `RAINBOW_COUNT` | 5 | ルールブック |
+| `BOARD_SLOTS_PER_TIER` | 4 | ルールブック |
+| `MAX_RESERVED` | 3 | ルールブック |
+| `MAX_TOKENS` | 10 | ルールブック |
+| `TAKE_SAME_MIN_SUPPLY` | 4（同じ色を2つ取るのに必要な、置き場の個数） | ルールブック |
+| `WINNING_SCORE` | 15 | ルールブック |
+| `patronCount(n)` | n + 1 | ルールブック |
+| `GAME_PLAYER_COUNT` | 4（画面で使う人数。エンジンは2〜4人に対応する） | 本プロジェクトの決定 |
+| `CPU_DELAY_MS` | 800 | requirements.md |
+
+## 4. 乱数（`src/engine/rng.ts`）
+
+- `interface Rng { next(): number; int(n: number): number }`。
+  `next` は 0 以上 1 未満、`int(n)` は 0 以上 n 未満の整数を返す
+- `createRng(seed: number): Rng` は 32ビットの xorshift で作る。
+  シフトの組は [13, 17, 5]（`y ^= y << 13; y ^= y >>> 17; y ^= y << 5`）。
+  出典: G. Marsaglia, "Xorshift RNGs", Journal of Statistical Software 8(14), 2003, pp.1–6（<https://www.jstatsoft.org/article/view/v008i14>）。
+  論文では、この組で周期が 2^32 − 1 になり、
+  状態は 0 以外である必要がある。
+  そのため、シードが 0 のときは論文の例の初期値 2463534242 に置き換える
+- `shuffle(items, rng)` は Fisher–Yates のシャッフル（Durstenfeld 版）。
+  出典: R. Durstenfeld, "Algorithm 235: Random permutation", Communications of the ACM 7(7), 1964, p.420（DOI 10.1145/364520.364540。Wikipedia の Fisher–Yates shuffle の項の参考文献で確認。原典は未読）
+- 乱数を使うのは、
+  `createGame`（山札のシャッフル・パトロンの選択・先手の決定）と CPU だけ。
+  `applyAction` は乱数を使わない（同じ状態と同じ手なら、必ず同じ結果になる）
+
+## 5. 型（`src/types/game.ts`）
+
+```ts
+/** 宝石5色（紅玉・蒼玉・翠玉・黄玉・紫水晶） */
+export const COLORS = ['ruby', 'sapphire', 'emerald', 'topaz', 'amethyst'] as const;
+export type Color = (typeof COLORS)[number];
+/** トークン = 宝石5色 + 虹石 */
+export type TokenType = Color | 'rainbow';
+export type GemCounts = Record<Color, number>;
+export type TokenCounts = Record<TokenType, number>;
+export type Tier = 1 | 2 | 3;
+
+export interface Card { id: string; tier: Tier; color: Color; points: number; cost: GemCounts }
+export interface Patron { id: string; points: number; requirement: GemCounts }
+
+export interface PlayerState {
+  tokens: TokenCounts;
+  cards: Card[];      // 買ったカード（ボーナスと点数の元）
+  reserved: Card[];   // 予約中のカード（最大3枚）
+  patrons: Patron[];
+}
+
+export type Phase = 'action' | 'discard' | 'choosePatron' | 'ended';
+
+export interface GameState {
+  playerCount: number;
+  players: PlayerState[];
+  supply: TokenCounts;            // 宝石置き場
+  board: (Card | null)[][];       // [段-1][枠]。山札が尽きた枠は null（位置を保つため）
+  decks: Card[][];                // [段-1]。先頭が山札の一番上
+  patrons: Patron[];              // 公開中で、まだ誰も受け取っていないパトロン
+  firstPlayer: number;
+  currentPlayer: number;
+  phase: Phase;
+  patronChoices: string[];        // phase が choosePatron のときの候補
+  finalRound: boolean;            // 誰かが15点に届いたら true
+  turnCount: number;              // 終わった手番の数
+  log: LogEntry[];
+}
+```
+
+- `Action`（判別共用体）
+
+| type | 中身 | 行えるとき |
+|---|---|---|
+| `takeDifferent` | `colors: Color[]`（互いに違う色を1〜3） | 3色なら置き場に各1以上。2色・1色は、置き場にある色が3色未満のときだけ |
+| `takeSame` | `color` | 置き場のその色が4以上 |
+| `reserveBoard` | `tier`・`slot` | 予約が3枚未満で、その枠にカードがある |
+| `reserveDeck` | `tier` | 予約が3枚未満で、その段の山札が空でない |
+| `buy` | `source: 'board'`・`tier`・`slot`、または `source: 'reserved'`・`index` | 支払える |
+| `pass` | なし | ほかに行える行動が1つも無いとき（rules.md の補足） |
+| `discard` | `token: TokenType` | phase が discard（11個以上の間、1個ずつ戻す） |
+| `choosePatron` | `patronId` | phase が choosePatron |
+
+- カードを手の中で `cardId` ではなく位置（段と枠、予約の番号）で指すのは、
+  予約したカードがほかのプレイヤーに分からないようにするため（ログに残るのは位置だけになる）
+- `LogEntry = { player: number; action: Action; boughtCardId?: string; patronId?: string }`。
+  買ったカードと受け取ったパトロンは全員に見えるので、ログに ID を残す
+
+### 支払い（本プロジェクトの決定）
+
+- 支払いは自動で決める。
+  色ごとに `max(0, コスト − ボーナス)` を求め、まずその色の宝石で払い、
+  足りない分だけ虹石で払う
+- ルールでは、宝石を持っていても虹石で払ってよい（rules.md）。
+  M1 では、合法手の数を小さく保つため、払い方は選べないことにする（出典なし）
+
+## 6. エンジンの API
+
+| 関数 | 説明 |
+|---|---|
+| `createGame({ playerCount, seed, cards?, patrons? }): GameState` | 山札をシャッフルして各段4枚を並べ、パトロンを人数 + 1 枚選び、先手をランダムに決める。`cards`・`patrons` はテストで差し替えるための引数（省略時は `src/data` の一覧） |
+| `legalActions(state): Action[]` | 手番のプレイヤーの合法手。phase が ended なら空の配列 |
+| `applyAction(state, action): GameState` | 新しい状態を返す（引数の状態は変更しない）。合法手でなければ例外を投げる |
+| `actionKey(action): string` | 手を比べるための文字列（画面で、選んだ手が合法手に含まれるかを調べるのに使う） |
+| `getPlayerView(state, playerIndex): PlayerView` | そのプレイヤーから見える状態 |
+| `scoreOf(player): number` | 点数（カード + パトロン） |
+| `bonusOf(player): GemCounts` | 色ごとのボーナス |
+| `getResult(state): Ranking[]` | 順位。点数の高い順、同点なら買ったカードの少ない順、それでも同じなら同じ順位 |
+
+### 手番の流れ（`applyAction`）
+
+1. phase が action のとき、行動を行う。
+   場のカードが減ったら、
+   同じ段の山札の一番上から補充する（山札が空なら枠を null にする）
+2. トークンが11個以上なら、phase を discard にして返す。
+   `discard` を受けるたびに1個戻し、10個以下になったら次へ進む
+3. 条件を満たすパトロンを調べる。
+   1枚ならそのまま受け取る。
+   2枚以上なら phase を choosePatron にして返し、
+   `choosePatron` で1枚を受け取る（rules.md の「必ず受け取る」）
+4. 手番のプレイヤーが15点以上なら `finalRound` を true にする
+5. 次のプレイヤーに進む。
+   `finalRound` が true で、次のプレイヤーが先手なら、
+   phase を ended にする（全員の手番の回数がそろう）
+
+### 見える状態（`getPlayerView`）
+
+- 山札は枚数だけ（`deckCounts: number[]`）
+- 自分の予約は中身まで、ほかのプレイヤーの予約は枚数だけ（`reservedCount`）
+- そのほか（場・置き場・パトロン・トークン・買ったカード・点数・ログ）はそのまま
+- `PlayerView` には `me`（自分の席の番号）を入れる
+
+## 7. CPU
+
+```ts
+export interface Bot {
+  readonly name: string;
+  /** 見える状態と合法手から、1手を選ぶ。同じ引数と同じ乱数の状態なら、同じ手を返す */
+  chooseAction(view: PlayerView, legal: Action[], rng: Rng): Action;
+}
+```
+
+- CPU は状態を持たない（前の手番を覚えない）。
+  判断の材料は、毎回渡される `view` と `legal` だけ
+- 乱数は対局のシードから作った `Rng` を、画面・シミュレータが渡す
+- `discard` と `choosePatron` も、同じ `chooseAction` で選ぶ
+
+### RandomBot
+
+- `legal` から `rng.int(legal.length)` で1つ選ぶ
+
+### HeuristicBot
+
+本プロジェクトで決めたルール（出典なし）。
+工程5の結果を見て調整してよい。
+
+用語:
+
+- **不足数**（カード c）: 色ごとの `max(0, コスト − ボーナス − 持っている宝石)` の合計から、
+  持っている虹石の数を引いたもの（0 未満は 0）。
+  0 なら買える
+- **パトロンへの寄与**（色 x）: まだ誰も受け取っていないパトロンのうち、
+  色 x のボーナスがまだ条件に足りないものの数
+
+phase が action のときは、上から順に、当てはまった最初の手を選ぶ。
+
+| 順 | 条件 | 手 |
+|---|---|---|
+| 1 | 買うと15点以上になるカードがある | そのうち点数の高いものを買う |
+| 2 | ほかのプレイヤーが、次の手番で場のカードを買うと15点以上になる（そのプレイヤーのトークンとボーナスで計算する）。自分の予約が3枚未満 | そのカードを予約して妨害する |
+| 3 | 買えるカードがある | 価値 = 点数 × 3 + パトロンへの寄与 + 1 が最大のものを買う |
+| 4 | 目標のカードがあり、足りない色の宝石を取れる | 目標に足りない色を最も多く含む取り方を選ぶ。足りない色が1色だけで2個以上足りず、`takeSame` が行えるならそれを選ぶ |
+| 5 | 目標のカードが場にあり、予約が3枚未満 | 目標を予約する（虹石を得る） |
+| 6 | 宝石を取る手がある | いちばん多く取れる手を選ぶ |
+| 7 | それ以外 | 合法手の先頭（`pass` しか無いときは `pass`） |
+
+- **目標のカード**: 場と自分の予約のカードから、
+  `(点数 + パトロンへの寄与 × 0.5 + 0.5) ÷ (不足数 + 1)` が最大のもの
+- 同じ評価の手が複数あるときは、
+  合法手の並び順で先のものを選ぶ（乱数を使わず、結果を再現できるようにする）
+- `discard`: 目標に要らない色のうち、いちばん多く持っている宝石を戻す。
+  虹石は最後に戻す
+- `choosePatron`: 点数の高いもの、同じなら ID の順で先のもの
+
+### 対局シミュレータ（`src/bots/simulate.ts`）
+
+- `simulateGame({ bots, seed, maxTurns? }): { state, result }`
+- テストで Bot 同士を対局させるために使う。
+  `maxTurns`（手番の上限）はテストのときだけ渡す（requirements.md の 7章）
+
+## 8. 画面
+
+### スタイリング
+
+- CSS Modules（Next.js に組み込み。依存の追加は不要）。
+  部品ごとに `Xxx.module.css` を置き、
+  全体の色やフォントは `src/styles/globals.css` に CSS 変数で書く
+- 宝石は CSS の図形（丸・ひし形など）と色で描く（画像は使わない）
+
+### 状態の持ち方
+
+- `src/pages/index.tsx` は1ページで、
+  画面を状態で切り替える（開始 → 対戦 → 終了）
+- 対局の状態は `useReducer` で持ち、reducer の中で `applyAction` を呼ぶ
+- 人間は常に席 0。
+  CPU は席 1〜3 で、開始画面で選んだ強さの Bot を割り当てる。
+  先手は `createGame` がランダムに決める
+- 手番が CPU のときは、`useEffect` で `setTimeout(CPU_DELAY_MS)` を置いてから、
+  その CPU の `chooseAction` の結果を適用する（discard・choosePatron も1手ずつ待つ）
+- CPU に渡す `Rng` は、対局のシードから作って対局の間持ち続ける
+
+### 人間の操作
+
+- 宝石置き場で宝石を選び、「取る」で確定する。
+  選んだ組み合わせを `Action` にし、
+  `actionKey` が合法手に含まれるときだけ「取る」を押せる
+- カードを選ぶと「買う」「予約する」が出る。
+  山札も「予約する」の対象として選べる。
+  合法手に無い操作のボタンは押せない状態にする
+- phase が discard のときは `DiscardDialog`、
+  choosePatron のときは `PatronDialog` を出す
+- 合法手が `pass` だけのときは「パス」ボタンを出す
+
+### 部品
+
+| 部品 | 役割 |
+|---|---|
+| `StartScreen` | CPU 3体の強さを選んで開始する |
+| `GameScreen` | 対戦画面の全体（下の部品を並べる） |
+| `Board` | 3段 × 4枚のカード、山札の残り、宝石置き場、パトロン |
+| `CardView` | カード1枚（色・点数・コスト）。裏向きの表示も持つ |
+| `GemToken` | 宝石・虹石1種類の図形と個数 |
+| `PlayerPanel` | 自分のトークン・ボーナス・予約・点数 |
+| `OpponentPanel` | 相手1人の点数・トークン・ボーナス・予約枚数（予約は裏向き） |
+| `ActionLog` | 手番中のプレイヤーと、直前の行動の記録 |
+| `DiscardDialog`・`PatronDialog` | トークンを戻す・パトロンを選ぶ |
+| `ResultScreen` | 順位と点数（同点のときは買ったカードの枚数も）、「同じ設定でもう一度」「開始画面へ」 |
+
+## 9. テスト
+
+| 対象 | ファイル | 中身 |
+|---|---|---|
+| エンジン | `tests/engine/*.test.ts` | rules.md の項目ごと（宝石の取り方、虹石、予約の上限と山札が空の段、購入とボーナス、補充、トークンの上限、パトロン、終了のラウンド、同点、パス、見える状態） |
+| データ | `tests/data/*.test.ts` | requirements.md の 4章の条件 |
+| CPU | `tests/bots/*.test.ts` | 2〜4人の RandomBot 同士が例外なく終わる、同じシードで同じ手、1手 100ms 未満、受け入れ基準（4人戦で HeuristicBot が 200局中 180局以上1位。席の順番はシードごとに入れ替える） |
+
+## 10. 実装の順番
+
+1. エンジン（仮のカードデータで動かす）
+2. カード・パトロンのデータ
+3. CPU と対局シミュレータ
+4. 画面
