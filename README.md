@@ -74,8 +74,18 @@ HousekinoKirameki/
 │       ├── git/            # Git関連
 │       ├── server/         # サーバー関連
 │       └── db/             # DB関連
-├── src/                    # ソースコード（/setup で雛形を展開済み）
-├── tests/                  # テスト（/setup で雛形を展開済み）
+├── src/                    # ソースコード
+│   ├── assets/
+│   ├── components/
+│   ├── data/              # ゲームのカード・パトロンデータ
+│   ├── engine/            # ゲームエンジン（ゲームロジック）
+│   ├── pages/
+│   ├── styles/
+│   ├── types/             # 型定義（game.ts）
+│   └── utils/
+├── tests/                  # テスト
+│   ├── data/              # カード・パトロンのテスト
+│   └── engine/            # ゲームエンジンのテスト
 ├── stacks/                 # 言語・フレームワークごとのプロファイル
 │   └── nextjs-ts/
 │       ├── stack.json      # .claude/project.json の元になる定義

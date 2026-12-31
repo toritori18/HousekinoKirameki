@@ -28,6 +28,8 @@
 - 関数・変数・型フィールドは camelCase（例: `shortDescription`）
 - インポートパスは `@/` エイリアスを使用し、
   相対パス（`../../`）は使わない（`tsconfig.json` の `paths` で定義）
+- テストから `tests/` のファイル（テスト用のヘルパーなど）を読み込むときは、
+  `@tests/` エイリアスを使う（`tsconfig.json` の `paths` と `vitest.config.mjs` の `alias` で定義）
 
 ### ディレクトリ
 
