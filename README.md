@@ -33,7 +33,7 @@
 
 | スタック | 内容 | 主なコマンド |
 |---|---|---|
-| `nextjs-ts` | Next.js (Pages Router) + TypeScript + Vitest + Prettier | `npm run lint` / `npm run typecheck` / `npm run test` / `npm run build` |
+| `nextjs-ts` | Next.js (Pages Router) + TypeScript + Vitest + Prettier | `npm run lint` / `npm run format` / `npm run typecheck` / `npm run test` / `npm run build` |
 
 どれにも当てはまらない場合は、
 新しいプロファイルを作って追加できます（[docs/project-config.md](docs/project-config.md) の「スタックを追加するには」）。
@@ -76,6 +76,7 @@ HousekinoKirameki/
 │       └── db/             # DB関連
 ├── src/                    # ソースコード
 │   ├── assets/
+│   ├── bots/              # CPU: RandomBot・HeuristicBot・シミュレータ
 │   ├── components/
 │   ├── data/              # ゲームのカード・パトロンデータ
 │   ├── engine/            # ゲームエンジン（ゲームロジック）
@@ -84,6 +85,7 @@ HousekinoKirameki/
 │   ├── types/             # 型定義（game.ts）
 │   └── utils/
 ├── tests/                  # テスト
+│   ├── bots/              # CPU のテスト
 │   ├── data/              # カード・パトロンのテスト
 │   └── engine/            # ゲームエンジンのテスト
 ├── stacks/                 # 言語・フレームワークごとのプロファイル
@@ -206,7 +208,7 @@ Claude Code が特定のタスクを委譲するサブエージェントの一�
 | スキル | 内容 |
 |---|---|
 | `wrap` | 作業を中断・終了するときに、作業の引き継ぎメモを `.claude/handoff/` に書き出す（`/wrap` コマンドで実行） |
-| `retrospective` | 振り返り報告書の書き方・テンプレート（`retrospective-writer` が使用） |
+| `retrospective` | 振り返り報告書を作成する（`retrospective-writer` が使用） |
 | `jev-select-docs` | 作業に着手する前に、読むべき資料を jev に選ばせて絞り込む（`coder` が実装前に実行） |
 | `format-docs` | 資料（`docs/` と README.md）の長い文章を句読点の後で改行する。文言は変えない（`readme-syncer` が使用。`/format-docs [対象]` でも実行できる） |
 
