@@ -27,8 +27,8 @@ export function getPayment(player: PlayerState, card: Card): TokenCounts | null 
     ruby: 0,
     sapphire: 0,
     emerald: 0,
-    topaz: 0,
     amethyst: 0,
+    jet: 0,
     rainbow: 0,
   };
   // 色ごとに、宝石で払う分と虹石で埋める分を積み上げる

@@ -15,7 +15,7 @@ import type {
  * @returns 色ごとの数
  */
 export function gems(counts: Partial<GemCounts> = {}): GemCounts {
-  return { ruby: 0, sapphire: 0, emerald: 0, topaz: 0, amethyst: 0, ...counts };
+  return { ruby: 0, sapphire: 0, emerald: 0, amethyst: 0, jet: 0, ...counts };
 }
 
 /**
@@ -83,7 +83,7 @@ export function makeState(values: Partial<GameState> = {}): GameState {
   return {
     playerCount: 2,
     players: [player(), player()],
-    supply: tokens({ ruby: 4, sapphire: 4, emerald: 4, topaz: 4, amethyst: 4, rainbow: 5 }),
+    supply: tokens({ ruby: 4, sapphire: 4, emerald: 4, amethyst: 4, jet: 4, rainbow: 5 }),
     board: tiers.map((tier) => [0, 1, 2, 3].map((i) => card(`b${tier}-${i}`, { tier }))),
     decks: tiers.map((tier) => [0, 1].map((i) => card(`d${tier}-${i}`, { tier }))),
     patrons: [],

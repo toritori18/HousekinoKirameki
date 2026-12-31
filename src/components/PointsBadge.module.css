@@ -1,0 +1,36 @@
+.badge {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.art {
+  width: 100%;
+  height: 100%;
+}
+
+.star {
+  fill: var(--color-gold);
+  stroke: var(--color-text);
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.shade {
+  fill: #7a4a00;
+  fill-opacity: 0.25;
+}
+
+/* 明暗の面の上でも読めるように、数字に明るい縁を付ける */
+.number {
+  fill: var(--color-text);
+  stroke: #fff6d0;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 18px;
+  font-weight: bold;
+  text-anchor: middle;
+  dominant-baseline: central;
+}

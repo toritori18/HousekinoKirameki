@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS } from '@/data/cards';
 import { PATRONS } from '@/data/patrons';
+import { GEM_NAMES } from '@/utils/labels';
 import { describeLogEntry } from '@/utils/logText';
 
 describe('describeLogEntry', () => {
@@ -24,7 +25,9 @@ describe('describeLogEntry', () => {
       boughtCardId: card.id,
       patronId: PATRONS[0].id,
     });
-    expect(text).toContain(`CPU1: 予約していた${card.tier}段の`);
+    expect(text).toContain(
+      `CPU1: 予約していた${card.tier}段の${GEM_NAMES[card.color]}カード（${card.points}点）`
+    );
     expect(text).toContain('パトロン「紅玉4・翠玉4」を獲得');
   });
 });

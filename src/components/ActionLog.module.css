@@ -1,5 +1,5 @@
 .log {
-  padding: var(--space-3);
+  padding: var(--space-2);
   background: var(--color-surface);
   border: 2px solid var(--color-border);
   border-radius: var(--radius);
@@ -12,7 +12,7 @@
 }
 
 .current {
-  margin: var(--space-2) 0;
+  margin: 0;
   font-size: 1.1rem;
   font-weight: bold;
 }

@@ -1,0 +1,12 @@
+.requirement {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+/* 3色でもパトロンの枠に1行で収まるように、数を絵の下に置く */
+.requirement > span {
+  --gem-size: 1.75em;
+  flex-direction: column;
+  gap: 0;
+}

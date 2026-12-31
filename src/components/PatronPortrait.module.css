@@ -1,0 +1,215 @@
+.portrait {
+  align-self: center;
+  flex-shrink: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  stroke: var(--color-text);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-width: 0.8;
+}
+
+.small {
+  width: 3.5rem;
+}
+
+/* 肌・髪・飾りの色は本プロジェクトの決定。出典なし */
+.light {
+  fill: #f6d3b3;
+}
+
+.tan {
+  fill: #d9a577;
+}
+
+.deep {
+  fill: #9a6a48;
+}
+
+.brown {
+  fill: #6b4528;
+}
+
+.blond {
+  fill: #e3c16f;
+}
+
+.gray {
+  fill: #b9b4ac;
+}
+
+.red {
+  fill: #b5562b;
+}
+
+.black {
+  fill: #3a2e29;
+}
+
+.white {
+  fill: #f4f1ea;
+}
+
+.gold {
+  fill: var(--color-gold);
+}
+
+.steel {
+  fill: #c3cad3;
+}
+
+.wood {
+  fill: #96673c;
+}
+
+.leather {
+  fill: #7a5236;
+}
+
+.paper {
+  fill: var(--color-surface);
+  stroke: none;
+}
+
+.backdrop {
+  opacity: 0.55;
+  stroke: none;
+}
+
+.border {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+}
+
+.shade {
+  fill: #3b1c0c;
+  fill-opacity: 0.2;
+  stroke: none;
+}
+
+.shine {
+  fill: #ffffff;
+  fill-opacity: 0.35;
+  stroke: none;
+}
+
+.cheek {
+  fill: #e0574f;
+  fill-opacity: 0.3;
+  stroke: none;
+}
+
+.eyeWhite {
+  fill: #ffffff;
+  stroke: none;
+}
+
+.iris {
+  fill: #33241c;
+  stroke: none;
+}
+
+.glint {
+  fill: #ffffff;
+  stroke: none;
+}
+
+.lip {
+  fill: #b9545a;
+  stroke: none;
+}
+
+.ink {
+  fill: var(--color-text);
+}
+
+.line {
+  fill: none;
+}
+
+.lid {
+  fill: none;
+  stroke-width: 1.2;
+}
+
+.brow {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.wrinkle {
+  fill: none;
+  stroke-opacity: 0.4;
+  stroke-width: 0.6;
+}
+
+.strand {
+  fill: none;
+  stroke-opacity: 0.4;
+}
+
+.frame {
+  fill: none;
+  stroke-width: 1.1;
+}
+
+.strap {
+  fill: none;
+  stroke: #5a3b26;
+  stroke-width: 3.5;
+}
+
+.pearl {
+  fill: none;
+  stroke: #fffaf0;
+  stroke-width: 3;
+  stroke-dasharray: 0.1 4;
+}
+
+.tassel {
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 1.5;
+}
+
+.ruby {
+  fill: var(--color-ruby);
+}
+
+.rubyStop {
+  stop-color: var(--color-ruby);
+}
+
+.sapphire {
+  fill: var(--color-sapphire);
+}
+
+.sapphireStop {
+  stop-color: var(--color-sapphire);
+}
+
+.emerald {
+  fill: var(--color-emerald);
+}
+
+.emeraldStop {
+  stop-color: var(--color-emerald);
+}
+
+.amethyst {
+  fill: var(--color-amethyst);
+}
+
+.amethystStop {
+  stop-color: var(--color-amethyst);
+}
+
+.jet {
+  fill: var(--color-jet);
+}
+
+.jetStop {
+  stop-color: var(--color-jet);
+}

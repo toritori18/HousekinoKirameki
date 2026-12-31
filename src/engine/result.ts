@@ -15,7 +15,7 @@ export function scoreOf(player: Pick<PlayerState, 'cards' | 'patrons'>): number 
  * @returns ボーナス
  */
 export function bonusOf(player: Pick<PlayerState, 'cards'>): GemCounts {
-  const bonus: GemCounts = { ruby: 0, sapphire: 0, emerald: 0, topaz: 0, amethyst: 0 };
+  const bonus: GemCounts = { ruby: 0, sapphire: 0, emerald: 0, amethyst: 0, jet: 0 };
   // 買ったカード1枚につき、その色の割引が1増える
   for (const card of player.cards) {
     bonus[card.color] += 1;

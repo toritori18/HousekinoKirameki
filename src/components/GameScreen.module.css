@@ -1,7 +1,8 @@
 .screen {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  /* 相手の欄と、場・自分の欄との間は、ほかより広く空ける */
+  gap: var(--space-4);
 }
 
 .opponents {
@@ -12,18 +13,20 @@
 .main {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 .side {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 20rem;
 }
 
+/* 下の自分の欄を、操作ボタンから離す（列の gap と合わせて --space-4 ぶん） */
 .controls {
+  margin-bottom: calc(var(--space-4) - var(--space-2));
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);

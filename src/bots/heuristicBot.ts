@@ -52,7 +52,7 @@ function maxBy<T>(items: readonly T[], evaluate: (item: T) => number): T | undef
  */
 function missingGems(player: PlayerViewPlayer, card: Card): GemCounts {
   const bonus = bonusOf(player);
-  const missing: GemCounts = { ruby: 0, sapphire: 0, emerald: 0, topaz: 0, amethyst: 0 };
+  const missing: GemCounts = { ruby: 0, sapphire: 0, emerald: 0, amethyst: 0, jet: 0 };
   // ボーナスと持っている宝石を引いた残りが足りない分
   for (const color of COLORS) {
     missing[color] = Math.max(0, card.cost[color] - bonus[color] - player.tokens[color]);

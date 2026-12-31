@@ -34,6 +34,7 @@ M1 の型・エンジンの API・CPU の interface・画面の設計。
 | `src/engine/result.ts` | `scoreOf`・`getResult` |
 | `src/engine/index.ts` | 上の関数をまとめて公開する |
 | `src/data/cards.ts`・`src/data/patrons.ts` | 独自のカード90枚・パトロン10枚 |
+| `src/data/patronPortraits.ts` | パトロンの絵の見た目（ID ごとの部品の組み合わせ） |
 | `src/bots/` | `Bot` interface・`RandomBot`・`HeuristicBot`・対局シミュレータ |
 | `src/components/` | 画面の部品（`*.tsx` と同名の `*.module.css`）と、画面で使うフック（`useGame.ts`） |
 | `src/styles/globals.css` | 全体の色・フォントなど（`src/pages/_app.tsx` で読み込む） |
@@ -76,8 +77,8 @@ M1 の型・エンジンの API・CPU の interface・画面の設計。
 ## 5. 型（`src/types/game.ts`）
 
 ```ts
-/** 宝石5色（紅玉・蒼玉・翠玉・黄玉・紫水晶） */
-export const COLORS = ['ruby', 'sapphire', 'emerald', 'topaz', 'amethyst'] as const;
+/** 宝石5色（紅玉・蒼玉・翠玉・紫玉・黒玉） */
+export const COLORS = ['ruby', 'sapphire', 'emerald', 'amethyst', 'jet'] as const;
 export type Color = (typeof COLORS)[number];
 /** トークン = 宝石5色 + 虹石 */
 export type TokenType = Color | 'rainbow';
@@ -253,7 +254,10 @@ phase が action のときは、上から順に、当てはまった最初の手
 - CSS Modules（Next.js に組み込み。依存の追加は不要）。
   部品ごとに `Xxx.module.css` を置き、
   全体の色やフォントは `src/styles/globals.css` に CSS 変数で書く
-- 宝石は CSS の図形（丸・ひし形など）と色で描く（画像は使わない）
+- 宝石・パトロン・点数の絵は、インラインの SVG で描く（画像ファイルは使わない）。
+  宝石は色ごとにカットの形を変え、色だけに頼らず見分けられるようにする
+- 低い表示領域でも対戦画面がスクロールなしで収まるように、
+  カード・パトロン・宝石置き場の大きさは `globals.css` の `--card-unit` で高さに合わせて縮める
 
 ### 状態の持ち方
 
@@ -291,14 +295,17 @@ phase が action のときは、上から順に、当てはまった最初の手
 | 部品 | 役割 |
 |---|---|
 | `useGame`（フック） | 対局の状態を持ち、CPU の手番を進める。画面には見える状態・合法手のキー・結果だけを返す（`GameState` は渡さない） |
-| `StartScreen` | CPU 3体の強さを選んで開始する |
-| `GameScreen` | 対戦画面の全体（下の部品を並べる） |
-| `Board` | 3段 × 4枚のカード、山札の残り、宝石置き場、パトロン |
-| `CardView` | カード1枚（色・点数・コスト）。裏向きの表示も持つ |
-| `GemToken` | 宝石・虹石1種類の図形と個数 |
-| `PlayerPanel` | 自分のトークン・ボーナス・予約・点数 |
-| `OpponentPanel` | 相手1人の点数・トークン・ボーナス・予約枚数（予約は裏向き） |
-| `ActionLog` | 手番中のプレイヤーと、直前の行動の記録 |
+| `StartScreen` | CPU 3体の強さ（弱い / 強い）を選んで開始する。強さの凡例と、非公式・非営利の作品である旨の注記を出す |
+| `GameScreen` | 対戦画面の全体。上に相手3人の欄、下の左に場、右に進行の記録・操作・自分の欄 |
+| `Board` | 宝石置き場（上）、パトロンの縦1列（左）、3段 × 4枚のカードと山札の残り（右） |
+| `CardView` | カード1枚。上の区画にボーナスの宝石と点数、下の区画にコスト。背景はボーナスの色を薄くした色。裏向きの表示も持つ |
+| `GemToken` | 宝石・虹石1種類の絵（SVG）と個数 |
+| `PointsBadge` | 点数を表す金色の星のメダル |
+| `PatronPortrait` | パトロンの人物の絵（`PatronHead`・`PatronCostume`・`PatronHeadwear` を組み合わせる） |
+| `PatronRequirement` | パトロンの条件（宝石の絵と数） |
+| `PlayerPanel` | 自分のトークン・ボーナス・パトロン・予約したカード・点数 |
+| `OpponentPanel` | 相手1人の点数・予約枚数・トークン・ボーナス（予約中のカードは絵を出さず、枚数だけ） |
+| `ActionLog` | 手番の順番、手番中のプレイヤー、直近3件の行動の記録 |
 | `DiscardDialog`・`PatronDialog` | トークンを戻す・パトロンを選ぶ |
 | `ResultScreen` | 順位と点数（同点のときは買ったカードの枚数も）、「同じ設定でもう一度」「開始画面へ」 |
 

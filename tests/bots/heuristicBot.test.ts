@@ -22,7 +22,7 @@ function choose(state: GameState): Action {
 function board(...cards: Card[]): (Card | null)[][] {
   /** その段の、誰にも買えない高いカードを作る */
   const expensive = (tier: Tier, slot: number) =>
-    card(`x${tier}-${slot}`, { tier, cost: gems({ amethyst: 7, topaz: 7 }) });
+    card(`x${tier}-${slot}`, { tier, cost: gems({ jet: 7, amethyst: 7 }) });
   const tiers: Tier[] = [1, 2, 3];
   return tiers.map((tier) =>
     [0, 1, 2, 3].map((slot) => (tier === 1 ? cards[slot] : undefined) ?? expensive(tier, slot))
@@ -30,10 +30,10 @@ function board(...cards: Card[]): (Card | null)[][] {
 }
 
 /** 予約の上限まで持っている、誰にも買えないカード */
-const fullReserved = [0, 1, 2].map((i) => card(`r${i}`, { cost: gems({ amethyst: 7, topaz: 7 }) }));
+const fullReserved = [0, 1, 2].map((i) => card(`r${i}`, { cost: gems({ jet: 7, amethyst: 7 }) }));
 
 /** 買うと15点に届くまで、あと3点のプレイヤーの持ち物 */
-const twelvePoints = [card('scored', { points: 12, color: 'topaz' })];
+const twelvePoints = [card('scored', { points: 12, color: 'amethyst' })];
 
 describe('HeuristicBot の判断', () => {
   it('勝てる購入を選ぶ', () => {
@@ -91,11 +91,11 @@ describe('HeuristicBot の判断', () => {
 
   it('目標に足りない色を多く含む取り方を選ぶ', () => {
     const state = makeState({
-      board: board(card('goal', { points: 1, cost: gems({ emerald: 1, topaz: 1, amethyst: 1 }) })),
+      board: board(card('goal', { points: 1, cost: gems({ emerald: 1, amethyst: 1, jet: 1 }) })),
     });
     expect(choose(state)).toEqual({
       type: 'takeDifferent',
-      colors: ['emerald', 'topaz', 'amethyst'],
+      colors: ['emerald', 'amethyst', 'jet'],
     });
   });
 
@@ -107,7 +107,7 @@ describe('HeuristicBot の判断', () => {
   it('足りない色を取れないときは、目標を予約する', () => {
     const state = makeState({
       board: board(card('goal', { cost: gems({ emerald: 2 }) })),
-      supply: tokens({ ruby: 4, sapphire: 4, topaz: 4, rainbow: 5 }),
+      supply: tokens({ ruby: 4, sapphire: 4, amethyst: 4, rainbow: 5 }),
     });
     expect(choose(state)).toEqual({ type: 'reserveBoard', tier: 1, slot: 0 });
   });

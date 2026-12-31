@@ -22,6 +22,8 @@
 }
 
 .choice {
+  position: relative;
+  width: 9rem;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -30,4 +32,11 @@
   border: 2px solid var(--color-accent);
   border-radius: var(--radius);
   cursor: pointer;
+}
+
+/* 絵の右上に重ねて、枠の高さを増やさない */
+.points {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
 }

@@ -1,9 +1,11 @@
 import CardView from '@/components/CardView';
 import GemToken from '@/components/GemToken';
+import PatronPortrait from '@/components/PatronPortrait';
+import PatronRequirement from '@/components/PatronRequirement';
+import PointsBadge from '@/components/PointsBadge';
 import { MAX_RESERVED, MAX_TOKENS, TOKEN_TYPES, bonusOf, scoreOf } from '@/engine';
 import { COLORS, type PlayerViewPlayer } from '@/types/game';
 import type { CardTarget } from '@/types/ui';
-import { describeRequirement } from '@/utils/logText';
 import styles from '@/components/PlayerPanel.module.css';
 
 /** PlayerPanel の引数 */
@@ -31,42 +33,54 @@ export default function PlayerPanel({
 
   return (
     <section className={styles.panel} aria-label="あなたの持ち物">
-      <h2 className={styles.title}>あなた: {scoreOf(player)}点</h2>
-      <div className={styles.row}>
-        <span className={styles.label}>
-          トークン {tokenTotal}/{MAX_TOKENS}
-        </span>
-        {TOKEN_TYPES.map((token) => (
-          <GemToken key={token} type={token} count={player.tokens[token]} small />
-        ))}
-      </div>
-      <div className={styles.row}>
-        <span className={styles.label}>ボーナス</span>
-        {COLORS.map((color) => (
-          <GemToken key={color} type={color} count={bonus[color]} small />
-        ))}
-      </div>
-      <div className={styles.row}>
-        <span className={styles.label}>パトロン</span>
-        <span>
-          {player.patrons.length === 0
-            ? 'なし'
-            : player.patrons.map(describeRequirement).join(' / ')}
-        </span>
-      </div>
-      <div className={styles.row}>
+      <div className={styles.header}>
+        <h2 className={styles.title}>あなた: {scoreOf(player)}点</h2>
         <span className={styles.label}>
           予約 {reserved.length}/{MAX_RESERVED}
         </span>
-        {reserved.map((card, index) => (
-          <CardView
-            key={card.id}
-            card={card}
-            selected={target?.kind === 'reserved' && target.index === index}
-            disabled={!interactive}
-            onSelect={() => onSelectTarget({ kind: 'reserved', index })}
-          />
-        ))}
+      </div>
+      <div className={styles.group}>
+        <div className={styles.row}>
+          <span className={styles.label}>
+            トークン {tokenTotal}/{MAX_TOKENS}
+          </span>
+          {TOKEN_TYPES.map((token) => (
+            <GemToken key={token} type={token} count={player.tokens[token]} small />
+          ))}
+        </div>
+        <div className={styles.row}>
+          <span className={styles.label}>ボーナス</span>
+          {COLORS.map((color) => (
+            <GemToken key={color} type={color} count={bonus[color]} small />
+          ))}
+        </div>
+      </div>
+      <div className={styles.group}>
+        <div className={styles.row}>
+          <span className={styles.label}>パトロン</span>
+          {player.patrons.length === 0 && <span>なし</span>}
+          {player.patrons.map((patron) => (
+            <span key={patron.id} className={styles.patron}>
+              <PatronPortrait patron={patron} small />
+              <PointsBadge points={patron.points} />
+              <PatronRequirement patron={patron} />
+            </span>
+          ))}
+        </div>
+        {/* 予約が無いときは出さず、高さを詰める */}
+        {reserved.length > 0 && (
+          <div className={styles.row}>
+            {reserved.map((card, index) => (
+              <CardView
+                key={card.id}
+                card={card}
+                selected={target?.kind === 'reserved' && target.index === index}
+                disabled={!interactive}
+                onSelect={() => onSelectTarget({ kind: 'reserved', index })}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

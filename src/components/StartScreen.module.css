@@ -11,8 +11,59 @@
   border-radius: var(--radius);
 }
 
+/* 2つの段落の間が開きすぎないように詰める */
+.intro {
+  text-align: center;
+}
+
+.intro p {
+  margin: 0;
+}
+
+/* 注記は本文より控えめにし、開始ボタンから少し離す */
+.notice {
+  margin-top: var(--space-2);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.notice p {
+  margin: 0;
+}
+
+.notice small {
+  font-size: 0.8rem;
+}
+
 .row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
+}
+
+/* 親の中央寄せを打ち消し、幅いっぱいの左揃えにする */
+.legend {
+  align-self: stretch;
+  text-align: left;
+}
+
+.legendTitle {
+  margin: 0 0 var(--space-2);
+  font-size: 1rem;
+}
+
+.legendList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.legendTerm {
+  font-weight: bold;
+}
+
+.legendDescription {
+  margin: 0;
+  color: var(--color-muted);
 }

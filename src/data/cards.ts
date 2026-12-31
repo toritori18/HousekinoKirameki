@@ -53,7 +53,7 @@ const SHAPES: Readonly<Record<Tier, readonly CostShape[]>> = {
  * @returns カード
  */
 function makeCard(tier: Tier, color: Color, shape: CostShape, index: number): Card {
-  const cost: GemCounts = { ruby: 0, sapphire: 0, emerald: 0, topaz: 0, amethyst: 0 };
+  const cost: GemCounts = { ruby: 0, sapphire: 0, emerald: 0, amethyst: 0, jet: 0 };
   // カードの色を起点に、形の個数を色へ順に割り当てる
   shape.cost.forEach((amount, offset) => {
     cost[COLORS[(COLORS.indexOf(color) + offset) % COLORS.length]] = amount;
