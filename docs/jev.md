@@ -72,95 +72,119 @@ TYPESAFE_BASE_URL=https://openrouter.ai/api
 
 ## 各機能の詳しい説明
 
+各機能を「実体・使う判定・概要・詳細」の順で説明する。
+「使う判定」は、jev の3種類の判定のうちどれを使うかを示す。
+
+| 判定 | jev が返すもの | 使う機能 |
+|---|---|---|
+| noul | 「はい」である確率 | tests、readmeSync、sources、topicShift |
+| choice | 選択肢から選んだ1つと confidence | commitType、handoffSelect |
+| score | 段階評価の点数 | selectDocs |
+
 ### `tests: テスト追加漏れ`
 
 - 実体: `.claude/jev/check-commit.ps1`（/git:push から呼ばれる）
-
-ソースが変わりテストが変わっていないコミットで、
-「この変更はプログラムの挙動を変えるか」を問う。
-
-次の両方がそろったときだけ jev に問う。
-
-1. ステージ済みファイルのうち `testing.sourcePatterns` に一致するものがあり、
-   `testing.testPatterns` に一致するものが1つも無い（[project-config.md](project-config.md) 参照。project.json か `testing` キーが無ければこの判定は行わない）
-2. jev が「挙動を変える」と答えた確率がしきい値以上
+- 使う判定: noul（質問 `changesBehavior`）
+- 概要: ソースが変わりテストが変わっていないコミットで、
+  「この変更はプログラムの挙動を変えるか」を問う。
+- 詳細: 次の両方がそろったときだけ指摘する（1 が成立したときだけ jev に問う）。
+  1. ステージ済みファイルのうち `testing.sourcePatterns` に一致するものがあり、
+     `testing.testPatterns` に一致するものが1つも無い（[project-config.md](project-config.md) 参照。project.json か `testing` キーが無ければこの判定は行わない）
+  2. jev が「挙動を変える」と答えた確率がしきい値以上
 
 ### `commitType: コミットの種類`
 
 - 実体: `.claude/jev/check-commit.ps1`（/git:push から呼ばれる）
-
-メッセージ先頭の `feat:` 等が、変更内容と合っているかを問う。
-
-メッセージ先頭が `feat|fix|refactor|docs|chore:` のときだけ問う（それ以外はスキップ）。
-jev の選んだ種類がメッセージと違い、
-かつ confidence がしきい値以上のときに指摘する。
-種類の定義は [git-rules.md](git-rules.md) の「コミットメッセージ規約」の表と同じ。
+- 使う判定: choice（質問 `commitType`。選択肢は `feat` / `fix` / `refactor` / `docs` / `chore`）
+- 概要: メッセージ先頭の `feat:` 等が、変更内容と合っているかを問う。
+- 詳細:
+  - メッセージ先頭が `feat|fix|refactor|docs|chore:` のときだけ問う（それ以外はスキップ）。
+  - jev の選んだ種類がメッセージと違い、
+    かつ confidence がしきい値以上のときに指摘する。
+  - 種類の定義は [git-rules.md](git-rules.md) の「コミットメッセージ規約」の表と同じ。
 
 ### `readmeSync: README の同期漏れ`
 
 - 実体: `.claude/jev/check-commit.ps1`（/git:push から呼ばれる）
-
-コマンド・エージェント・スキル・スタックの変更や、
-ファイルの追加・削除・リネームがあるのに README.md がステージされていないコミットで、
-「README.md への反映が必要な変更か」を問う。
-
-CLAUDE.md の「コマンド・サブエージェント・スキル・スタック・ディレクトリ構成を変更したら readme-syncer エージェントで README.md を同期する」の漏れを検出する。
-次の3つがそろったときだけ指摘する（1・2 が成立したときだけ jev に問う）。
-
-1. ステージ済みファイル（`git diff --cached --name-status`）に監視対象の変更がある。
-   監視対象は次のいずれか
-   - `features.readmeSync.watchPatterns`（`-like` のワイルドカード。既定は `.claude/commands/*`、`.claude/agents/*`、`.claude/skills/*`、`stacks/*`）に一致するファイル（状態は問わない）。
-     `stacks/` は /setup が展開するスタック定義の置き場
-   - 上記以外でも、追加・削除・リネーム（A / D / R）されたファイル（ディレクトリ構成の変更の候補）
-2. README.md がステージされていない
-3. jev が「README.md への反映が必要」と答えた確率がしきい値以上（質問は `questions/readme-sync.json` の `needsReadmeUpdate`。既存のコマンド等の中身の修正だけで、名前・役割・使い方・ファイル構成が変わらないなら「いいえ」）
-
-jev に送る state は、監視対象の変更ファイル一覧（状態つき）、
-その差分の先頭 200 行（最大 20000 文字）、README.md の本文（先頭 20000 文字）。
-指摘文には「readme-syncer エージェントで README.md を同期してください」を含める。
-質問定義・README.md が読めない場合は、この機能だけ静かにスキップする。
-
-### 3つが同時に該当するとき
-
-テスト追加漏れ・コミットの種類・README の同期漏れは、
-該当するものを1リクエストにまとめて問う。
-それぞれのモードは個別に解決する。
+- 使う判定: noul（質問 `needsReadmeUpdate`）
+- 概要: コマンド・エージェント・スキル・スタックの変更や、
+  ファイルの追加・削除・リネームがあるのに README.md がステージされていないコミットで、
+  「README.md への反映が必要な変更か」を問う。
+- 詳細: CLAUDE.md の「コマンド・サブエージェント・スキル・スタック・ディレクトリ構成を変更したら readme-syncer エージェントで README.md を同期する」の漏れを検出する。
+  次の3つがそろったときだけ指摘する（1・2 が成立したときだけ jev に問う）。
+  1. ステージ済みファイル（`git diff --cached --name-status`）に監視対象の変更がある。
+     監視対象は次のいずれか
+     - `features.readmeSync.watchPatterns`（`-like` のワイルドカード。既定は `.claude/commands/*`、`.claude/agents/*`、`.claude/skills/*`、`stacks/*`）に一致するファイル（状態は問わない）。
+       `stacks/` は /setup が展開するスタック定義の置き場
+     - 上記以外でも、追加・削除・リネーム（A / D / R）されたファイル（ディレクトリ構成の変更の候補）
+  2. README.md がステージされていない
+  3. jev が「README.md への反映が必要」と答えた確率がしきい値以上（質問は `questions/readme-sync.json`。既存のコマンド等の中身の修正だけで、名前・役割・使い方・ファイル構成が変わらないなら「いいえ」）
+- 詳細（送る内容と失敗時）:
+  - jev に送る state は、監視対象の変更ファイル一覧（状態つき）、
+    その差分の先頭 200 行（最大 20000 文字）、
+    README.md の本文（先頭 20000 文字）。
+  - 指摘文には「readme-syncer エージェントで README.md を同期してください」を含める。
+  - 質問定義・README.md が読めない場合は、この機能だけ静かにスキップする。
 
 ### `sources: 出典の有無`
 
 - 実体: Stop フック（`.claude/hooks/stop-check-sources.ps1`）、
   質問定義 `questions/sources.json`
+- 使う判定: noul を2問（質問 `isImplementation` と `hasSources`）
+- 概要: 実装を報告する応答に、出典または「出典なし」が書かれているかを問う。
+- 詳細:
+  - ソースの未コミット変更があるとき、
+    応答が実装報告であり（`isImplementation`）かつ出典または「出典なし」が含まれていない（`hasSources`）場合だけ指摘する。
+  - ソースの判定は project.json の `testing.sourcePatterns`、
+    無ければ `contributing` の拡張子（`.md` / `.ps1` の変更は対象外）で行い、
+    どちらも無ければ判定しない。
+  - `stop_hook_active` が true のとき・変更集合が前回判定時と同じとき・判定に失敗したときは何もしない。
+  - enforce は `decision: block`、shadow はログに記録するだけで何も返さない。
+  - フックの登録は `.claude/settings.json`。
 
-ソースの未コミット変更があるとき、
-応答が実装報告であり（`isImplementation`）かつ出典または「出典なし」が含まれていない（`hasSources`）場合だけ指摘する。
+### `handoffSelect: 引き継ぎメモの選択`
 
-ソースの判定は project.json の `testing.sourcePatterns`、
-無ければ `contributing` の拡張子（`.md` / `.ps1` の変更は対象外）で行い、
-どちらも無ければ判定しない。
-`stop_hook_active` が true のとき・変更集合が前回判定時と同じとき・判定に失敗したときは何もしない。
-enforce は `decision: block`、shadow はログに記録するだけで何も返さない。
-フックの登録は `.claude/settings.json`。
+- 実体: UserPromptSubmit フック（`.claude/hooks/handoff-prompt.ps1`）、
+  質問定義 `questions/handoff.json`
+- 使う判定: choice（質問 `handoffSelect`。選択肢は各メモの番号と、どれでもないことを表す `none`）
+- 概要: セッション最初の依頼が、`.claude/handoff/` のどのメモの続きかを問う。
+- 詳細:
+  - いずれかのメモが選ばれ、confidence がしきい値以上なら、
+    メモの全文を注入する。
+  - 全体の流れ・メモの書式は [handoff.md](handoff.md) を参照。
+
+### `topicShift: 話題の切り替わり`
+
+- 実体: UserPromptSubmit フック（`.claude/hooks/handoff-prompt.ps1`）、
+  質問定義 `questions/handoff.json`（どちらも handoffSelect と同じ）
+- 使う判定: noul（質問 `topicShift`）
+- 概要: 2回目以降の依頼が、基準の作業とは無関係な別の作業かを問う。
+- 詳細:
+  - 基準の作業は、読み込み中メモの「目的」、無ければ最初の依頼とする。
+  - 確率がしきい値以上なら、
+    wrap でメモを書き出し `/clear` で区切ることの提案を注入する。
+    プロンプトは止めない。
+  - 全体の流れ・メモの書式は [handoff.md](handoff.md) を参照。
 
 ### `selectDocs: 資料選び`
 
-- 実体: `.claude/jev/select-docs.ps1`、スキル `jev-select-docs`
+- 実体: `.claude/jev/select-docs.ps1`、スキル `jev-select-docs`、
+  質問定義 `questions/select-docs.json`
+- 使う判定: score（質問 `docScore`。0〜3 の4段階を資料ごとに採点する）
+- 概要: 作業内容に関係する資料を `docs/` と README.md から選ぶ。
+- 詳細:
+  - 候補は README.md と `docs/` 配下の `.md`（下の階層も含む）。
+    project.json の `docsExclude` に一致するものは除く。
+  - 各資料の最初の見出しと冒頭の抜粋（400 文字まで）を送り、
+    全資料の採点を1リクエストにまとめて問う。
+  - 点数は、0 が「作業と無関係」、3 が「読むと作業の進め方が変わる」。
+  - 最低スコア（`minScore`）以上の資料を、
+    点数の高い順に最大件数（`top`）まで`パス<TAB>スコア` の形で出力する。
 
-作業内容に関係する資料を `docs/` と README.md から選ぶ。
+### 補足: コミット時の3つが同時に該当するとき
 
-### `handoffSelect・topicShift: 引き継ぎメモとの連動`
-
-全体の流れ・メモの書式は [handoff.md](handoff.md) を参照。
-
-- 実体: UserPromptSubmit フック（`.claude/hooks/handoff-prompt.ps1`）、
-  質問定義 `questions/handoff.json`（topicShift も同じ）
-- handoffSelect: セッション最初の依頼が、
-  `.claude/handoff/` のどのメモの続きかを問う。
-  該当すれば（確率がしきい値以上）メモの全文を注入する。
-- topicShift: 2回目以降の依頼が、
-  基準の作業（読み込み中メモの「目的」、無ければ最初の依頼）とは無関係な別の作業かを問う。
-  しきい値以上なら、
-  wrap でメモを書き出し `/clear` で区切ることの提案を注入する。
-  プロンプトは止めない
+tests・commitType・readmeSync は、該当するものを1リクエストにまとめて問う。
+それぞれのモードは個別に解決する。
 
 ## 仕組みを直す人向け
 

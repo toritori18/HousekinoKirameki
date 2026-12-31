@@ -52,6 +52,7 @@
 
 ```
 HousekinoKirameki/
+├── AGENTS.md               # AI エージェント向けの注意書き（Next.js が生成・再追加）
 ├── CLAUDE.md               # Claude Code 向けガイド
 ├── README.md               # このファイル（プロジェクト説明）
 ├── .editorconfig           # 文字コード・改行・インデントの規約
