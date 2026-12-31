@@ -1,56 +1,68 @@
-// 仮データ。PR 3 で独自データに置き換える
-// 枚数は requirements.md の 4章に合わせ、コストと点数の割り振り方は仮のもの（出典なし）
+// 本プロジェクト独自のデータ。値の決め方は出典なし（requirements.md 4章の条件に従う）
 import { COLORS, type Card, type Color, type GemCounts, type Tier } from '@/types/game';
 
-/** 段ごとの生成条件 */
-interface TierSpec {
-  tier: Tier;
-  perColor: number;
-  minCost: number;
-  maxCost: number;
-  minPoints: number;
-  maxPoints: number;
-  /** コストを割り振る色の数 */
-  spread: number;
+/**
+ * コストの形。cost は COLORS の並びで、カードの色から 0〜4 個先の色の順に個数を書く。
+ * 先頭はカード自身の色。5番目の色の次は先頭の色に戻る
+ */
+interface CostShape {
+  points: number;
+  cost: readonly [number, number, number, number, number];
 }
 
 /**
- * 段ごとの生成条件の値。コストの合計と点数は、番号に応じて最小値から最大値までを順に使う。
- * 3段目は1色4枚なので、コストの合計は 7〜10 までになる
+ * 段ごとのコストの形。同じ形を5色すべてに当てはめるので、
+ * 色ごとの枚数・点数の合計・コストの合計がそろう
  */
-const TIER_SPECS: readonly TierSpec[] = [
-  { tier: 1, perColor: 8, minCost: 3, maxCost: 5, minPoints: 0, maxPoints: 1, spread: 3 },
-  { tier: 2, perColor: 6, minCost: 5, maxCost: 8, minPoints: 1, maxPoints: 3, spread: 3 },
-  { tier: 3, perColor: 4, minCost: 7, maxCost: 14, minPoints: 3, maxPoints: 5, spread: 4 },
-];
+const SHAPES: Readonly<Record<Tier, readonly CostShape[]>> = {
+  // 序盤に買うカード。自分の色はほぼ使わない
+  1: [
+    { points: 0, cost: [0, 2, 0, 1, 0] }, // 最安。1色を少し厚くする
+    { points: 0, cost: [0, 0, 1, 0, 2] }, // 最安。上の形と違う色を使う
+    { points: 0, cost: [0, 1, 1, 0, 1] }, // 最安。3色を1個ずつで集めやすい
+    { points: 0, cost: [0, 0, 2, 2, 0] }, // 2色を同じ数ずつ
+    { points: 0, cost: [0, 1, 0, 2, 1] }, // 3色に散らす
+    { points: 0, cost: [0, 3, 0, 0, 1] }, // 1色に寄せる
+    { points: 0, cost: [1, 0, 2, 0, 2] }, // 重め。自分の色のボーナスも生きる
+    { points: 1, cost: [0, 0, 0, 4, 1] }, // 重く偏る代わりに1点
+  ],
+  // 中盤のカード。点数が高いほど重く、偏らせる
+  2: [
+    { points: 1, cost: [0, 2, 2, 1, 0] }, // 3色に広く、買いやすい
+    { points: 1, cost: [2, 0, 0, 2, 2] }, // 自分の色を重ねて伸ばす
+    { points: 2, cost: [0, 3, 0, 0, 3] }, // 2色を同じ数ずつ
+    { points: 2, cost: [0, 0, 4, 1, 2] }, // 主となる1色を決める
+    { points: 3, cost: [1, 0, 0, 6, 0] }, // ほぼ1色に集中する
+    { points: 3, cost: [0, 5, 0, 3, 0] }, // 最も重い2色
+  ],
+  // 終盤のカード。ボーナスをためてから買う
+  3: [
+    { points: 3, cost: [0, 2, 2, 3, 2] }, // 自分以外の4色を広く持っていれば買える
+    { points: 4, cost: [0, 0, 6, 0, 4] }, // 2色を深くためる
+    { points: 4, cost: [3, 0, 2, 7, 0] }, // 1色を特に深くためる
+    { points: 5, cost: [3, 5, 0, 0, 6] }, // 最も重く、最も高得点
+  ],
+};
 
 /**
- * 仮のカードを1枚作る。色をずらすだけなので、5色の点数とコストの合計はそろう
- * @param spec - 段の生成条件
+ * コストの形を1色に当てはめてカードを作る
+ * @param tier - 段
  * @param color - カードの色
- * @param index - 同じ段・同じ色の中の番号（0 始まり）
+ * @param shape - コストの形
+ * @param index - 段の中の形の番号（0 始まり）
  * @returns カード
  */
-function makeCard(spec: TierSpec, color: Color, index: number): Card {
+function makeCard(tier: Tier, color: Color, shape: CostShape, index: number): Card {
   const cost: GemCounts = { ruby: 0, sapphire: 0, emerald: 0, topaz: 0, amethyst: 0 };
-  const total = spec.minCost + (index % (spec.maxCost - spec.minCost + 1));
-  // 自分以外の色に、コストを1つずつ順に割り振る
-  for (let unit = 0; unit < total; unit++) {
-    const offset = 1 + ((index + (unit % spec.spread)) % (COLORS.length - 1));
-    cost[COLORS[(COLORS.indexOf(color) + offset) % COLORS.length]] += 1;
-  }
-  return {
-    id: `t${spec.tier}-${color}-${index + 1}`,
-    tier: spec.tier,
-    color,
-    points: spec.minPoints + (index % (spec.maxPoints - spec.minPoints + 1)),
-    cost,
-  };
+  // カードの色を起点に、形の個数を色へ順に割り当てる
+  shape.cost.forEach((amount, offset) => {
+    cost[COLORS[(COLORS.indexOf(color) + offset) % COLORS.length]] = amount;
+  });
+  return { id: `t${tier}-${color}-${index + 1}`, tier, color, points: shape.points, cost };
 }
 
-/** カードの一覧（仮） */
-export const CARDS: readonly Card[] = TIER_SPECS.flatMap((spec) =>
-  COLORS.flatMap((color) =>
-    Array.from({ length: spec.perColor }, (_, index) => makeCard(spec, color, index))
-  )
+/** カードの一覧 */
+// 段 → 色 → 形の順に展開し、すべての形を5色ぶん作る
+export const CARDS: readonly Card[] = ([1, 2, 3] as const).flatMap((tier) =>
+  COLORS.flatMap((color) => SHAPES[tier].map((shape, index) => makeCard(tier, color, shape, index)))
 );
