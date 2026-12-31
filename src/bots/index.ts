@@ -5,7 +5,7 @@ import type { Bot } from '@/bots/types';
 export { heuristicBot } from '@/bots/heuristicBot';
 export { randomBot } from '@/bots/randomBot';
 export { simulateGame, type SimulateOptions, type SimulateResult } from '@/bots/simulate';
-export type { Bot } from '@/bots/types';
+export { BOT_SEED_MASK, type Bot } from '@/bots/types';
 
 const BOTS = { random: randomBot, heuristic: heuristicBot } as const;
 

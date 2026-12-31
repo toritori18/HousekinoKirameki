@@ -36,7 +36,7 @@
 | パス | 役割 |
 |---|---|
 | `src/pages/` | ページコンポーネント |
-| `src/components/` | 再利用可能なUIコンポーネント |
+| `src/components/` | 再利用可能なUIコンポーネントと、それが使うカスタムフック（`useXxx.ts`） |
 | `src/engine/` | ゲームエンジン（UI に依存しない純粋な TypeScript。React・DOM を import しない） |
 | `src/bots/` | CPU（`Bot` interface とその実装） |
 | `src/types/` | 型定義（`named export` で公開） |

@@ -8,12 +8,19 @@
 
 ## 機能
 
-現在は開発中で、ゲームはまだ実装されていません。
-次の機能を目指しています。
+最初の目標（M1）として、
+ブラウザで CPU と1局を最後まで遊べるところまでできています。
+`npm run dev`（/server:start）で起動し、
+<http://localhost:3000> を開くと遊べます。
 
 - 4人で対戦する（人間1人 + CPU 3体）
-- CPU の強さを段階的に選べる（Random → Heuristic → Jev）。
-  最初の目標（M1）で作るのは Random と Heuristic まで
+- CPU 3体それぞれの強さを、開始画面で選べる（Random / Heuristic）
+- 開始・対戦・終了の画面。
+  終了画面から、同じ設定でもう一度遊べる
+
+今後の予定:
+
+- jev を使う、より強い CPU（JevBot）
 
 ## このひな形について
 
@@ -77,17 +84,18 @@ HousekinoKirameki/
 ├── src/                    # ソースコード
 │   ├── assets/
 │   ├── bots/              # CPU: RandomBot・HeuristicBot・シミュレータ
-│   ├── components/
+│   ├── components/        # 画面の部品
 │   ├── data/              # ゲームのカード・パトロンデータ
 │   ├── engine/            # ゲームエンジン（ゲームロジック）
 │   ├── pages/
 │   ├── styles/
-│   ├── types/             # 型定義（game.ts）
+│   ├── types/             # 型定義（ゲーム・画面）
 │   └── utils/
 ├── tests/                  # テスト
 │   ├── bots/              # CPU のテスト
 │   ├── data/              # カード・パトロンのテスト
-│   └── engine/            # ゲームエンジンのテスト
+│   ├── engine/            # ゲームエンジンのテスト
+│   └── utils/             # 画面の表示用の関数のテスト
 ├── stacks/                 # 言語・フレームワークごとのプロファイル
 │   └── nextjs-ts/
 │       ├── stack.json      # .claude/project.json の元になる定義

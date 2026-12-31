@@ -35,7 +35,7 @@ M1 の型・エンジンの API・CPU の interface・画面の設計。
 | `src/engine/index.ts` | 上の関数をまとめて公開する |
 | `src/data/cards.ts`・`src/data/patrons.ts` | 独自のカード90枚・パトロン10枚 |
 | `src/bots/` | `Bot` interface・`RandomBot`・`HeuristicBot`・対局シミュレータ |
-| `src/components/` | 画面の部品（`*.tsx` と同名の `*.module.css`） |
+| `src/components/` | 画面の部品（`*.tsx` と同名の `*.module.css`）と、画面で使うフック（`useGame.ts`） |
 | `src/styles/globals.css` | 全体の色・フォントなど（`src/pages/_app.tsx` で読み込む） |
 | `tests/` | エンジン・データ・CPU のテスト（`*.test.ts`） |
 
@@ -274,9 +274,14 @@ phase が action のときは、上から順に、当てはまった最初の手
 - 宝石置き場で宝石を選び、「取る」で確定する。
   選んだ組み合わせを `Action` にし、
   `actionKey` が合法手に含まれるときだけ「取る」を押せる
-- カードを選ぶと「買う」「予約する」が出る。
-  山札も「予約する」の対象として選べる。
-  合法手に無い操作のボタンは押せない状態にする
+- カード（または山札）を選び、「買う」「予約する」を押す。
+  2つのボタンは常に表示し、
+  選んだものに対して合法手に無い操作は押せない状態にする。
+  山札は「予約する」だけの対象になる
+- 対局が終わったら、最後の盤面を見られるように「結果を見る」ボタンを出し、
+  押すと終了画面に移る
+- CPU の乱数のシードを作る定数は、
+  シミュレータと同じもの（`src/bots` で定義）を使う
 - phase が discard のときは `DiscardDialog`、
   choosePatron のときは `PatronDialog` を出す
 - 合法手が `pass` だけのときは「パス」ボタンを出す
@@ -285,6 +290,7 @@ phase が action のときは、上から順に、当てはまった最初の手
 
 | 部品 | 役割 |
 |---|---|
+| `useGame`（フック） | 対局の状態を持ち、CPU の手番を進める。画面には見える状態・合法手のキー・結果だけを返す（`GameState` は渡さない） |
 | `StartScreen` | CPU 3体の強さを選んで開始する |
 | `GameScreen` | 対戦画面の全体（下の部品を並べる） |
 | `Board` | 3段 × 4枚のカード、山札の残り、宝石置き場、パトロン |

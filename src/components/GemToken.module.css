@@ -1,0 +1,71 @@
+.token {
+  --gem-size: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.small {
+  --gem-size: 1.5rem;
+}
+
+.shape {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--gem-size);
+  height: var(--gem-size);
+  color: var(--color-gem-text);
+  font-size: calc(var(--gem-size) * 0.45);
+  font-weight: bold;
+}
+
+.initial {
+  line-height: 1;
+}
+
+.count {
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 宝石ごとの図形の割り当ては本プロジェクトの決定。出典なし */
+.ruby {
+  background: var(--color-ruby);
+  border-radius: 50%;
+}
+
+.sapphire {
+  background: var(--color-sapphire);
+  border-radius: 15%;
+}
+
+.emerald {
+  background: var(--color-emerald);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+
+.topaz {
+  background: var(--color-topaz);
+  color: var(--color-text);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
+.amethyst {
+  background: var(--color-amethyst);
+  clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
+}
+
+.rainbow {
+  background: conic-gradient(
+    var(--color-ruby),
+    var(--color-topaz),
+    var(--color-emerald),
+    var(--color-sapphire),
+    var(--color-amethyst),
+    var(--color-ruby)
+  );
+  border: 2px solid var(--color-text);
+  border-radius: 50%;
+  text-shadow: 0 0 3px var(--color-text);
+}

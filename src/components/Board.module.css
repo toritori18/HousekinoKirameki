@@ -1,0 +1,60 @@
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.heading {
+  align-self: center;
+  width: 7.5rem;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.patrons,
+.row,
+.supply {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.patron {
+  display: flex;
+  flex-direction: column;
+  width: 7.5rem;
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius);
+  font-size: 0.8rem;
+}
+
+.gem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 6rem;
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+button.gem {
+  cursor: pointer;
+}
+
+button.gem:disabled {
+  cursor: default;
+}
+
+.selected {
+  outline: 4px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.picked {
+  min-height: 1.2rem;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
