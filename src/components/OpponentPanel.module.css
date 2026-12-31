@@ -2,8 +2,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   background: var(--color-surface);
   border: 2px solid var(--color-border);
   border-radius: var(--radius);
@@ -19,13 +18,34 @@
   font-size: 0.95rem;
 }
 
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.reserved {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.holdings {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-  min-height: 1.75rem;
+  gap: var(--space-1);
   font-size: 0.85rem;
+}
+
+/* 相手の欄は小さくまとめる */
+.row > span {
+  --gem-size: 1.4rem;
 }
 
 .label {

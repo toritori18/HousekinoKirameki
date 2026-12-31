@@ -1,6 +1,6 @@
 import GemToken from '@/components/GemToken';
+import PointsBadge from '@/components/PointsBadge';
 import { COLORS, type Card } from '@/types/game';
-import { GEM_NAMES } from '@/utils/labels';
 import styles from '@/components/CardView.module.css';
 
 /** CardView の引数 */
@@ -8,7 +8,6 @@ interface CardViewProps {
   /** 表向きに出すカード。null は空の枠（faceDownLabel があれば裏向き） */
   card: Card | null;
   faceDownLabel?: string;
-  small?: boolean;
   selected?: boolean;
   disabled?: boolean;
   /** 指定すると、選べるボタンになる */
@@ -23,16 +22,12 @@ interface CardViewProps {
 export default function CardView({
   card,
   faceDownLabel,
-  small = false,
   selected = false,
   disabled = false,
   onSelect,
 }: CardViewProps) {
   const classNames = [styles.card];
   // 状態に応じて見た目を足す
-  if (small) {
-    classNames.push(styles.small);
-  }
   if (selected) {
     classNames.push(styles.selected);
   }
@@ -43,17 +38,18 @@ export default function CardView({
     classNames.push(styles[card.color]);
     content = (
       <>
-        <span className={styles.header}>
-          <span>{GEM_NAMES[card.color]}</span>
-          <span className={styles.points}>{card.points > 0 ? `${card.points}点` : ''}</span>
-        </span>
+        {/* ボタンの読み上げは中身から作られる。色名は宝石の絵の名前が伝える */}
         <span className={styles.bonus}>
-          <GemToken type={card.color} small />
+          <GemToken type={card.color} />
+          {card.points > 0 && <PointsBadge points={card.points} className={styles.points} />}
         </span>
-        <span className={styles.cost}>
-          {COLORS.filter((color) => card.cost[color] > 0).map((color) => (
-            <GemToken key={color} type={color} count={card.cost[color]} small />
-          ))}
+        <span className={styles.costArea}>
+          <span className={styles.costTitle}>コスト</span>
+          <span className={styles.cost}>
+            {COLORS.filter((color) => card.cost[color] > 0).map((color) => (
+              <GemToken key={color} type={color} count={card.cost[color]} small times />
+            ))}
+          </span>
         </span>
       </>
     );

@@ -3,14 +3,16 @@
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-1);
-  width: 7.5rem;
-  min-height: 9.5rem;
+  width: 7.5em;
+  min-height: 9em;
   padding: var(--space-2);
   background: var(--color-surface);
   border: 2px solid var(--color-border);
   border-top-width: 8px;
   border-radius: var(--radius);
   text-align: left;
+  /* カードの中身は em で指定し、表示領域の高さに合わせて一緒に縮める */
+  font-size: var(--card-unit);
 }
 
 button.card {
@@ -22,58 +24,89 @@ button.card:disabled {
   opacity: 1;
 }
 
-.small {
-  width: 2.25rem;
-  min-height: 3rem;
-  padding: var(--space-1);
-  font-size: 0.75rem;
-}
-
 .selected {
   outline: 4px solid var(--color-accent);
   outline-offset: 1px;
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  font-weight: bold;
-}
-
-.points {
-  font-size: 1.1rem;
-}
-
 .bonus {
+  position: relative;
   display: flex;
   justify-content: center;
+  padding: var(--space-2) 0 var(--space-1);
+}
+
+/* 中央の宝石に重ならないように、右上の角に寄せる */
+.bonus > .points {
+  width: 2.25em;
+  height: 2.25em;
+  position: absolute;
+  top: calc(-1 * var(--space-2) + 2px);
+  right: calc(-1 * var(--space-2) + 1px);
+}
+
+/* ボーナスの宝石はカードの主役なので、コストより大きくする */
+.bonus > span {
+  --gem-size: 2.75em;
+}
+
+/* コストは帯にして、ボーナスの区画と分ける。帯はカードの端まで広げる */
+.costArea {
+  display: flex;
+  flex-direction: column;
+  margin: auto calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border-top: 2px solid var(--color-border);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.costTitle {
+  color: var(--color-muted);
+  font-size: max(0.7em, 0.625rem);
 }
 
 .cost {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
-  margin-top: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+  gap: var(--space-1) 0;
+}
+
+/* 2列がカードの幅に収まり、隣の項目と離れて読める大きさにする */
+.cost > span {
+  --gem-size: 1.75em;
+  gap: 1px;
 }
 
 .ruby {
-  border-top-color: var(--color-ruby);
+  --card-color: var(--color-ruby);
 }
 
 .sapphire {
-  border-top-color: var(--color-sapphire);
+  --card-color: var(--color-sapphire);
 }
 
 .emerald {
-  border-top-color: var(--color-emerald);
-}
-
-.topaz {
-  border-top-color: var(--color-topaz);
+  --card-color: var(--color-emerald);
 }
 
 .amethyst {
-  border-top-color: var(--color-amethyst);
+  --card-color: var(--color-amethyst);
+}
+
+.jet {
+  --card-color: var(--color-jet);
+}
+
+/* 表向きのカードは、ボーナスの色を薄くして背景にする。割合は本プロジェクトの決定。出典なし */
+.ruby,
+.sapphire,
+.emerald,
+.amethyst,
+.jet {
+  background: color-mix(in srgb, var(--card-color) 18%, var(--color-surface));
+  border-top-color: var(--card-color);
 }
 
 .back {

@@ -1,5 +1,5 @@
-/** 宝石5色（紅玉・蒼玉・翠玉・黄玉・紫水晶） */
-export const COLORS = ['ruby', 'sapphire', 'emerald', 'topaz', 'amethyst'] as const;
+/** 宝石5色（紅玉・蒼玉・翠玉・紫玉・黒玉） */
+export const COLORS = ['ruby', 'sapphire', 'emerald', 'amethyst', 'jet'] as const;
 
 /** 宝石の色 */
 export type Color = (typeof COLORS)[number];

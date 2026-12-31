@@ -1,5 +1,7 @@
+import PatronPortrait from '@/components/PatronPortrait';
+import PatronRequirement from '@/components/PatronRequirement';
+import PointsBadge from '@/components/PointsBadge';
 import type { Patron } from '@/types/game';
-import { describeRequirement } from '@/utils/logText';
 import styles from '@/components/PatronDialog.module.css';
 
 /** PatronDialog の引数 */
@@ -27,8 +29,9 @@ export default function PatronDialog({ patrons, onChoose }: PatronDialogProps) {
               className={styles.choice}
               onClick={() => onChoose(patron.id)}
             >
-              <strong>{patron.points}点</strong>
-              <span>{describeRequirement(patron)}</span>
+              <PatronPortrait patron={patron} />
+              <PointsBadge points={patron.points} className={styles.points} />
+              <PatronRequirement patron={patron} />
             </button>
           ))}
         </div>

@@ -1,7 +1,7 @@
 .board {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .heading {
@@ -11,33 +11,87 @@
   font-size: 1rem;
 }
 
-.patrons,
 .row,
 .supply {
   display: flex;
   gap: var(--space-2);
 }
 
-.patron {
+/* 左にパトロンの縦1列、右にカードの3段を並べる */
+.field {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.tiers {
   display: flex;
   flex-direction: column;
-  width: 7.5rem;
-  padding: var(--space-2);
+  gap: var(--space-2);
+}
+
+/* 5枚の縦1列がカード3段の高さに収まるように、間を詰める */
+.patrons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.patronsTitle {
+  margin: 0;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.patron {
+  position: relative;
+  font-size: var(--card-unit);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 11.5em;
+  padding: var(--space-1);
   background: var(--color-surface);
   border: 2px solid var(--color-accent);
   border-radius: var(--radius);
-  font-size: 0.8rem;
+}
+
+.patron > svg {
+  width: 4.5em;
+}
+
+/* 条件は下に寄せて、右上の星と重ならないようにする */
+.info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-self: stretch;
+  padding-top: 1.75em;
+}
+
+.patron > .points {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 2em;
+  height: 2em;
 }
 
 .gem {
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 6rem;
-  padding: var(--space-2);
+  width: 6em;
+  padding: var(--space-1);
+  font-size: var(--card-unit);
   background: var(--color-surface);
   border: 2px solid var(--color-border);
   border-radius: var(--radius);
+}
+
+.gem > span {
+  --gem-size: 3em;
 }
 
 button.gem {
@@ -55,6 +109,7 @@ button.gem:disabled {
 
 .picked {
   min-height: 1.2rem;
+  line-height: 1.2rem;
   color: var(--color-muted);
   font-size: 0.75rem;
 }

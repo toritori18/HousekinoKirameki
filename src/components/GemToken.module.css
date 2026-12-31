@@ -1,27 +1,24 @@
 .token {
-  --gem-size: 2.5rem;
+  --gem-size: 3.25rem;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
 }
 
 .small {
-  --gem-size: 1.5rem;
+  --gem-size: 2rem;
 }
 
 .shape {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  flex-shrink: 0;
   width: var(--gem-size);
   height: var(--gem-size);
-  color: var(--color-gem-text);
-  font-size: calc(var(--gem-size) * 0.45);
-  font-weight: bold;
 }
 
-.initial {
-  line-height: 1;
+.art {
+  width: 100%;
+  height: 100%;
 }
 
 .count {
@@ -29,43 +26,117 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 宝石ごとの図形の割り当ては本プロジェクトの決定。出典なし */
+.stone {
+  fill: var(--gem-color);
+}
+
 .ruby {
-  background: var(--color-ruby);
-  border-radius: 50%;
+  --gem-color: var(--color-ruby);
 }
 
 .sapphire {
-  background: var(--color-sapphire);
-  border-radius: 15%;
+  --gem-color: var(--color-sapphire);
 }
 
 .emerald {
-  background: var(--color-emerald);
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
-}
-
-.topaz {
-  background: var(--color-topaz);
-  color: var(--color-text);
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  --gem-color: var(--color-emerald);
 }
 
 .amethyst {
-  background: var(--color-amethyst);
-  clip-path: polygon(50% 0, 100% 38%, 82% 100%, 18% 100%, 0 38%);
+  --gem-color: var(--color-amethyst);
 }
 
+.jet {
+  --gem-color: var(--color-jet);
+}
+
+/* 虹石の石は、絵の中のグラデーションで塗る。--gem-color は輪郭の色に使う */
 .rainbow {
-  background: conic-gradient(
-    var(--color-ruby),
-    var(--color-topaz),
-    var(--color-emerald),
-    var(--color-sapphire),
-    var(--color-amethyst),
-    var(--color-ruby)
-  );
-  border: 2px solid var(--color-text);
-  border-radius: 50%;
-  text-shadow: 0 0 3px var(--color-text);
+  --gem-color: var(--color-text);
+}
+
+/* 虹の色が隠れないように、カット面の明暗を弱める */
+.rainbow /* 黒玉は暗い石なので、白い面を弱めて銀色の反射にする */
+.jet .tone1 {
+  fill: #dfe4ee;
+  fill-opacity: 0.55;
+}
+
+.jet .tone2 {
+  fill: #dfe4ee;
+  fill-opacity: 0.22;
+}
+
+.facet {
+  opacity: 0.55;
+}
+
+/* 虹石は虹に見える色にする。宝石の色の変数は使わない。値は本プロジェクトの決定。出典なし */
+.redStop {
+  stop-color: #d6303a;
+}
+
+.yellowStop {
+  stop-color: #f2c214;
+}
+
+.greenStop {
+  stop-color: #1f9a58;
+}
+
+.blueStop {
+  stop-color: #2463d6;
+}
+
+/* 面の明暗は本プロジェクトの決定。出典なし */
+.tone1 {
+  fill: #ffffff;
+  fill-opacity: 0.6;
+}
+
+.tone2 {
+  fill: #ffffff;
+  fill-opacity: 0.28;
+}
+
+.tone3 {
+  fill: #000000;
+  fill-opacity: 0.16;
+}
+
+.tone4 {
+  fill: #000000;
+  fill-opacity: 0.42;
+}
+
+.facet {
+  stroke: #ffffff;
+  stroke-opacity: 0.35;
+  stroke-width: 0.35;
+  stroke-linejoin: round;
+}
+
+.table {
+  fill: #ffffff;
+  fill-opacity: 0.1;
+  stroke: #ffffff;
+  stroke-opacity: 0.75;
+  stroke-width: 0.6;
+}
+
+.reflection {
+  fill: #ffffff;
+  fill-opacity: 0.35;
+}
+
+/* 輪郭は石と同じ色を暗くする */
+.edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--gem-color) 55%, #000000);
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.spark {
+  fill: #ffffff;
 }

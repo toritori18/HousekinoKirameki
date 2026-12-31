@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PATRON_LOOKS } from '@/data/patronPortraits';
 import { PATRONS } from '@/data/patrons';
 import { COLORS } from '@/types/game';
 
@@ -46,6 +47,14 @@ describe('パトロンのデータ', () => {
 
       expect(p.id).toBe(`p-${colors.join('-')}`);
     }
+  });
+
+  it('すべてのパトロンに、ほかと違うイラストがある', () => {
+    expect(Object.keys(PATRON_LOOKS).sort()).toEqual(PATRONS.map((p) => p.id).sort());
+
+    const looks = Object.values(PATRON_LOOKS).map((look) => JSON.stringify(look));
+
+    expect(new Set(looks).size).toBe(PATRONS.length);
   });
 
   it('同じ条件のパトロンが無い', () => {

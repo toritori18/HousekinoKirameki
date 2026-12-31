@@ -62,7 +62,9 @@
 - 全体で使う色・フォント・余白は `src/styles/globals.css` に CSS 変数で書き、
   `src/pages/_app.tsx` で読み込む
 - インラインの `style` 属性と、CSS フレームワークは使わない
-- 画像素材は使わず、宝石は CSS の図形と色で描く（[requirements.md](requirements.md)）
+- 画像ファイルは使わず、宝石・パトロン・点数の絵はコンポーネントの中にインラインの SVG で描く。
+  色は `globals.css` の CSS 変数を使う（[requirements.md](requirements.md)）
+- 装飾の SVG には `aria-hidden="true"` を付け、情報は文字や `aria-label` で伝える
 
 ### コメント
 

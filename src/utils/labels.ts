@@ -7,8 +7,8 @@ export const GEM_NAMES: Readonly<Record<TokenType, string>> = {
   ruby: '紅玉',
   sapphire: '蒼玉',
   emerald: '翠玉',
-  topaz: '黄玉',
-  amethyst: '紫水晶',
+  amethyst: '紫玉',
+  jet: '黒玉',
   rainbow: '虹石',
 };
 
@@ -17,25 +17,23 @@ export const GEM_COLOR_NAMES: Readonly<Record<TokenType, string>> = {
   ruby: '赤',
   sapphire: '青',
   emerald: '緑',
-  topaz: '黄',
   amethyst: '紫',
+  jet: '黒',
   rainbow: '虹',
 };
 
 /** CPU の強さの表示名 */
 export const BOT_KIND_LABELS: Readonly<Record<BotKind, string>> = {
-  random: 'Random',
-  heuristic: 'Heuristic',
+  random: '弱い',
+  heuristic: '強い',
 };
 
-/**
- * 図形の中に添える1文字。色だけに頼らず区別できるようにする
- * @param type - 宝石・虹石の種類
- * @returns 名前の頭文字
- */
-export function gemInitial(type: TokenType): string {
-  return GEM_NAMES[type].slice(0, 1);
-}
+/** CPU の強さの説明 */
+export const BOT_KIND_DESCRIPTIONS: Readonly<Record<BotKind, string>> = {
+  random: '打てる手の中から、でたらめに1つ選びます。',
+  heuristic:
+    '決まった手順で考えます。勝てるカードがあれば買い、相手が勝ちそうならそのカードを予約して邪魔し、点数とパトロンにつながるカードをねらいます。',
+};
 
 /**
  * 席の番号を表示名にする

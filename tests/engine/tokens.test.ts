@@ -31,19 +31,19 @@ describe('異なる色の宝石を取る', () => {
 
     expect(next.players[0].tokens).toEqual(tokens({ ruby: 1, sapphire: 1, emerald: 1 }));
     expect(next.supply).toEqual(
-      tokens({ ruby: 3, sapphire: 3, emerald: 3, topaz: 4, amethyst: 4, rainbow: 5 })
+      tokens({ ruby: 3, sapphire: 3, emerald: 3, amethyst: 4, jet: 4, rainbow: 5 })
     );
     expect(next.currentPlayer).toBe(1);
     expect(next.turnCount).toBe(1);
   });
 
   it('置き場が2色なら、2色も1色も取れる', () => {
-    const state = makeState({ supply: tokens({ ruby: 1, topaz: 1, rainbow: 5 }) });
+    const state = makeState({ supply: tokens({ ruby: 1, amethyst: 1, rainbow: 5 }) });
 
     expect(keysOf(state, 'takeDifferent')).toEqual([
-      'takeDifferent:ruby,topaz',
+      'takeDifferent:ruby,amethyst',
       'takeDifferent:ruby',
-      'takeDifferent:topaz',
+      'takeDifferent:amethyst',
     ]);
   });
 
@@ -61,7 +61,7 @@ describe('異なる色の宝石を取る', () => {
 
   it('同じ色を重ねる手は不正', () => {
     expect(() =>
-      applyAction(makeState(), { type: 'takeDifferent', colors: ['ruby', 'ruby', 'topaz'] })
+      applyAction(makeState(), { type: 'takeDifferent', colors: ['ruby', 'ruby', 'amethyst'] })
     ).toThrow(Error);
   });
 });
@@ -75,10 +75,10 @@ describe('同じ色の宝石を2つ取る', () => {
   });
 
   it('2つ移る', () => {
-    const next = applyAction(makeState(), { type: 'takeSame', color: 'topaz' });
+    const next = applyAction(makeState(), { type: 'takeSame', color: 'amethyst' });
 
-    expect(next.players[0].tokens.topaz).toBe(2);
-    expect(next.supply.topaz).toBe(2);
+    expect(next.players[0].tokens.amethyst).toBe(2);
+    expect(next.supply.amethyst).toBe(2);
   });
 });
 
@@ -107,7 +107,7 @@ describe('トークンの上限', () => {
       'discard:sapphire',
       'discard:emerald',
     ]);
-    expect(() => applyAction(next, { type: 'discard', token: 'topaz' })).toThrow(Error);
+    expect(() => applyAction(next, { type: 'discard', token: 'amethyst' })).toThrow(Error);
   });
 
   it('1個ずつ戻し、10個になったら手番が移る', () => {
@@ -133,7 +133,7 @@ describe('トークンの上限', () => {
     const eight = player({ tokens: tokens({ ruby: 4, sapphire: 4 }) });
     const next = applyAction(makeState({ players: [eight, player()] }), {
       type: 'takeSame',
-      color: 'topaz',
+      color: 'amethyst',
     });
 
     expect(next.phase).toBe('action');

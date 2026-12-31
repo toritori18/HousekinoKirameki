@@ -7,14 +7,15 @@
   --color-border: #cfc4b2;
   --color-accent: #b26a00;
   --color-overlay: rgb(43 38 32 / 60%);
+  --color-gold: #e8b923;
   --color-card-back: #5b4a3a;
 
   --color-gem-text: #ffffff;
-  --color-ruby: #b3202c;
-  --color-sapphire: #1d52b8;
-  --color-emerald: #16774a;
-  --color-topaz: #f2c214;
-  --color-amethyst: #74349c;
+  --color-ruby: #c52d1f;
+  --color-sapphire: #3368d0;
+  --color-emerald: #058452;
+  --color-amethyst: #8841b4;
+  --color-jet: #3c4048;
 
   --font-base: 'Segoe UI', 'Yu Gothic UI', 'Meiryo', sans-serif;
 
@@ -23,6 +24,11 @@
   --space-3: 0.75rem;
   --space-4: 1.5rem;
   --radius: 8px;
+  /*
+   * 場のカード・パトロン・宝石の大きさの基準。低い表示領域では縮める。
+   * 引く値は相手の欄などの固定の高さ、割る値は基準1あたりの場の高さ（画面の実測から決めた。出典なし）
+   */
+  --card-unit: clamp(0.6875rem, calc((100dvh - 22rem) / 27), 1rem);
 }
 
 *,
@@ -33,15 +39,15 @@
 
 body {
   margin: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-1) var(--space-3);
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-base);
 }
 
 h1 {
-  margin: 0 0 var(--space-3);
-  font-size: 1.5rem;
+  margin: 0 0 var(--space-1);
+  font-size: 1.2rem;
   text-align: center;
 }
 

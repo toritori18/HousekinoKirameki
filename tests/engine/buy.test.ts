@@ -75,7 +75,7 @@ describe('購入', () => {
   it('予約したカードを買える。場は変わらない', () => {
     const owner = player({
       tokens: tokens({ sapphire: 3, emerald: 1 }),
-      reserved: [card('other', { cost: gems({ topaz: 7 }) }), target],
+      reserved: [card('other', { cost: gems({ amethyst: 7 }) }), target],
     });
     const state = makeState({ players: [owner, player()] });
     const next = applyAction(state, { type: 'buy', source: 'reserved', index: 1 });

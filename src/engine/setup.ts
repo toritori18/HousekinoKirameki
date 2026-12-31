@@ -27,7 +27,7 @@ export interface CreateGameOptions {
  * @returns トークンの数
  */
 function uniformTokens(gems: number, rainbow: number): TokenCounts {
-  return { ruby: gems, sapphire: gems, emerald: gems, topaz: gems, amethyst: gems, rainbow };
+  return { ruby: gems, sapphire: gems, emerald: gems, amethyst: gems, jet: gems, rainbow };
 }
 
 /**

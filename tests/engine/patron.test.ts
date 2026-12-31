@@ -4,7 +4,7 @@ import { bonusCards, makeState, patron, player, tokens } from '@tests/engine/hel
 
 const first = patron('first', { ruby: 3 });
 const second = patron('second', { sapphire: 3 });
-const far = patron('far', { topaz: 3 });
+const far = patron('far', { amethyst: 3 });
 
 describe('パトロン', () => {
   it('条件を満たすのが1枚なら自動で受け取る', () => {
@@ -50,7 +50,7 @@ describe('パトロン', () => {
       cards: bonusCards('ruby', 3),
     });
     const state = makeState({ players: [owner, player()], patrons: [first] });
-    const discarding = applyAction(state, { type: 'takeSame', color: 'topaz' });
+    const discarding = applyAction(state, { type: 'takeSame', color: 'amethyst' });
 
     expect(discarding.players[0].patrons).toEqual([]);
     expect(discarding.phase).toBe('discard');

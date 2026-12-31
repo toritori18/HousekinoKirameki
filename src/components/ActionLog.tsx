@@ -4,7 +4,7 @@ import { describeLogEntry } from '@/utils/logText';
 import styles from '@/components/ActionLog.module.css';
 
 /** 表示する記録の件数（本プロジェクトの決定。出典なし） */
-const VISIBLE_ENTRIES = 10;
+const VISIBLE_ENTRIES = 3;
 
 /** ActionLog の引数 */
 interface ActionLogProps {

@@ -6,6 +6,9 @@
 ゲーム名とカード・パトロンの一覧は独自にします（仮題: 宝石商の工房。[docs/requirements.md](docs/requirements.md)）。
 方向性は [docs/direction-proposal.md](docs/direction-proposal.md) にまとめています。
 
+このゲームは、個人学習のために作った非公式・非営利の作品です。
+ボードゲーム「宝石の煌き（Splendor）」のルールを参考にしています。
+
 ## 機能
 
 最初の目標（M1）として、
@@ -14,7 +17,7 @@
 <http://localhost:3000> を開くと遊べます。
 
 - 4人で対戦する（人間1人 + CPU 3体）
-- CPU 3体それぞれの強さを、開始画面で選べる（Random / Heuristic）
+- CPU 3体それぞれの強さを、開始画面で選べる（弱い / 強い）
 - 開始・対戦・終了の画面。
   終了画面から、同じ設定でもう一度遊べる
 

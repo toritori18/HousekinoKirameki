@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { BotKind } from '@/bots';
 import { GAME_PLAYER_COUNT } from '@/engine';
-import { BOT_KIND_LABELS, playerName } from '@/utils/labels';
+import { BOT_KIND_DESCRIPTIONS, BOT_KIND_LABELS, playerName } from '@/utils/labels';
 import styles from '@/components/StartScreen.module.css';
 
 /** StartScreen の引数 */
@@ -36,7 +36,10 @@ export default function StartScreen({ onStart }: StartScreenProps) {
         onStart(botKinds);
       }}
     >
-      <p>あなたと CPU 3体の4人で対局します。手番の順番はランダムに決まります。</p>
+      <div className={styles.intro}>
+        <p>あなたと CPU 3体の4人で対局します。</p>
+        <p>手番の順番はランダムに決まります。</p>
+      </div>
       {botKinds.map((kind, i) => (
         <label key={i} className={styles.row}>
           <span>{playerName(i + 1)} の強さ</span>
@@ -58,7 +61,28 @@ export default function StartScreen({ onStart }: StartScreenProps) {
           </select>
         </label>
       ))}
+      <div className={styles.legend}>
+        <h2 className={styles.legendTitle}>CPU の強さ</h2>
+        <dl className={styles.legendList}>
+          {Object.keys(BOT_KIND_LABELS)
+            .filter(isBotKind)
+            .map((kind) => (
+              <div key={kind}>
+                <dt className={styles.legendTerm}>{BOT_KIND_LABELS[kind]}</dt>
+                <dd className={styles.legendDescription}>{BOT_KIND_DESCRIPTIONS[kind]}</dd>
+              </div>
+            ))}
+        </dl>
+      </div>
       <button type="submit">開始</button>
+      <div className={styles.notice}>
+        <p>
+          <small>このゲームは、個人学習のために作った非公式・非営利の作品です。</small>
+        </p>
+        <p>
+          <small>ボードゲーム「宝石の煌き（Splendor）」のルールを参考にしています。</small>
+        </p>
+      </div>
     </form>
   );
 }
