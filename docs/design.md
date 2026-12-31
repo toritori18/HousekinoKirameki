@@ -127,8 +127,12 @@ export interface GameState {
 | `discard` | `token: TokenType` | phase が discard（11個以上の間、1個ずつ戻す） |
 | `choosePatron` | `patronId` | phase が choosePatron |
 
-- カードを手の中で `cardId` ではなく位置（段と枠、予約の番号）で指すのは、
-  予約したカードがほかのプレイヤーに分からないようにするため（ログに残るのは位置だけになる）
+- 手の中では、カードを `cardId` ではなく位置（段と枠、予約の番号）で指す。
+  山札から予約したカードや、予約中のカードの中身がログに残らないようにするため
+- ただし場の枠の位置は、直前の場と突き合わせるとカードが分かる。
+  そのため `getPlayerView` は、
+  ほかのプレイヤーの `reserveBoard` のログから枠を消し、
+  段だけを渡す（下の「見える状態」）
 - `LogEntry = { player: number; action: Action; boughtCardId?: string; patronId?: string }`。
   買ったカードと受け取ったパトロンは全員に見えるので、ログに ID を残す
 
@@ -173,7 +177,9 @@ export interface GameState {
 
 - 山札は枚数だけ（`deckCounts: number[]`）
 - 自分の予約は中身まで、ほかのプレイヤーの予約は枚数だけ（`reservedCount`）
-- そのほか（場・置き場・パトロン・トークン・買ったカード・点数・ログ）はそのまま
+- ログは `LogEntryView` にして渡す。
+  ほかのプレイヤーの `reserveBoard` は枠を消して段だけにする（自分の予約はそのまま）
+- そのほか（場・置き場・パトロン・トークン・買ったカード・点数）はそのまま
 - `PlayerView` には `me`（自分の席の番号）を入れる
 
 ## 7. CPU
