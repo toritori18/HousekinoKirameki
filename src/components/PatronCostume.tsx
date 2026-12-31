@@ -1,13 +1,7 @@
 import type { ReactNode } from 'react';
 import type { PatronLook } from '@/data/patronPortraits';
+import type { PatronColors } from '@/types/ui';
 import styles from '@/components/PatronPortrait.module.css';
-
-/** 衣装と小物を塗る色のクラス名 */
-export interface PatronColors {
-  body: string;
-  hat: string;
-  accent: string;
-}
 
 /**
  * 衣装の襟や飾り

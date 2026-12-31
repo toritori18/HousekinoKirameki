@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import type { PatronColors } from '@/components/PatronCostume';
 import type { PatronLook } from '@/data/patronPortraits';
+import type { PatronColors } from '@/types/ui';
 import styles from '@/components/PatronPortrait.module.css';
 
 /** PatronHeadwear の引数 */

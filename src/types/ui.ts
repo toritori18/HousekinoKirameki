@@ -17,3 +17,10 @@ export type CardTarget =
   | { kind: 'board'; tier: Tier; slot: number }
   | { kind: 'deck'; tier: Tier }
   | { kind: 'reserved'; index: number };
+
+/** パトロンの衣装と小物を塗る色のクラス名 */
+export interface PatronColors {
+  body: string;
+  hat: string;
+  accent: string;
+}

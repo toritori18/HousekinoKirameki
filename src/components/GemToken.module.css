@@ -55,8 +55,7 @@
   --gem-color: var(--color-text);
 }
 
-/* 虹の色が隠れないように、カット面の明暗を弱める */
-.rainbow /* 黒玉は暗い石なので、白い面を弱めて銀色の反射にする */
+/* 黒玉は暗い石なので、白い面を弱めて銀色の反射にする */
 .jet .tone1 {
   fill: #dfe4ee;
   fill-opacity: 0.55;
@@ -65,10 +64,6 @@
 .jet .tone2 {
   fill: #dfe4ee;
   fill-opacity: 0.22;
-}
-
-.facet {
-  opacity: 0.55;
 }
 
 /* 虹石は虹に見える色にする。宝石の色の変数は使わない。値は本プロジェクトの決定。出典なし */
@@ -109,7 +104,9 @@
   fill-opacity: 0.42;
 }
 
+/* 石の色（虹石は虹色）が透けるように、カット面の明暗は弱めて重ねる */
 .facet {
+  opacity: 0.55;
   stroke: #ffffff;
   stroke-opacity: 0.35;
   stroke-width: 0.35;

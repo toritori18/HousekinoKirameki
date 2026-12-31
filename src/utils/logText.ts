@@ -1,6 +1,6 @@
 import { CARDS } from '@/data/cards';
 import { PATRONS } from '@/data/patrons';
-import type { LogEntryView, Patron } from '@/types/game';
+import { COLORS, type LogEntryView, type Patron } from '@/types/game';
 import { GEM_NAMES, playerName } from '@/utils/labels';
 
 /**
@@ -9,9 +9,8 @@ import { GEM_NAMES, playerName } from '@/utils/labels';
  * @returns 例: 紅玉4・翠玉4
  */
 export function describeRequirement(patron: Patron): string {
-  return Object.entries(patron.requirement)
-    .filter(([, count]) => count > 0)
-    .map(([color, count]) => `${GEM_NAMES[color as keyof Patron['requirement']]}${count}`)
+  return COLORS.filter((color) => patron.requirement[color] > 0)
+    .map((color) => `${GEM_NAMES[color]}${patron.requirement[color]}`)
     .join('・');
 }
 

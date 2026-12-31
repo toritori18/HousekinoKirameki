@@ -34,6 +34,7 @@ M1 の型・エンジンの API・CPU の interface・画面の設計。
 | `src/engine/result.ts` | `scoreOf`・`getResult` |
 | `src/engine/index.ts` | 上の関数をまとめて公開する |
 | `src/data/cards.ts`・`src/data/patrons.ts` | 独自のカード90枚・パトロン10枚 |
+| `src/data/patronPortraits.ts` | パトロンの絵の見た目（ID ごとの部品の組み合わせ） |
 | `src/bots/` | `Bot` interface・`RandomBot`・`HeuristicBot`・対局シミュレータ |
 | `src/components/` | 画面の部品（`*.tsx` と同名の `*.module.css`）と、画面で使うフック（`useGame.ts`） |
 | `src/styles/globals.css` | 全体の色・フォントなど（`src/pages/_app.tsx` で読み込む） |

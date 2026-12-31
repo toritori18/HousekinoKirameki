@@ -63,7 +63,7 @@
   `src/pages/_app.tsx` で読み込む
 - インラインの `style` 属性と、CSS フレームワークは使わない
 - 画像ファイルは使わず、宝石・パトロン・点数の絵はコンポーネントの中にインラインの SVG で描く。
-  色は `globals.css` の CSS 変数を使う（[requirements.md](requirements.md)）
+  色は `globals.css` の CSS 変数を使う（[requirements.md](requirements.md)・[design.md](design.md)）
 - 装飾の SVG には `aria-hidden="true"` を付け、情報は文字や `aria-label` で伝える
 
 ### コメント
