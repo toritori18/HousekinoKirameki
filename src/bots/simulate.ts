@@ -1,4 +1,4 @@
-import type { Bot } from '@/bots/types';
+import { BOT_SEED_MASK, type Bot } from '@/bots/types';
 import { legalActions } from '@/engine/actions';
 import { applyAction } from '@/engine/apply';
 import { getResult } from '@/engine/result';
@@ -6,9 +6,6 @@ import { createRng } from '@/engine/rng';
 import { createGame } from '@/engine/setup';
 import { getPlayerView } from '@/engine/view';
 import type { GameState, Ranking } from '@/types/game';
-
-/** CPU の乱数のシードを、山札に使うシードと別の列にするための値（任意の定数。出典なし） */
-const BOT_SEED_MASK = 0x5f356495;
 
 /** simulateGame の引数 */
 export interface SimulateOptions {

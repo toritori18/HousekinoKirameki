@@ -1,0 +1,97 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  width: 7.5rem;
+  min-height: 9.5rem;
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-top-width: 8px;
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+button.card {
+  cursor: pointer;
+}
+
+button.card:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.small {
+  width: 2.25rem;
+  min-height: 3rem;
+  padding: var(--space-1);
+  font-size: 0.75rem;
+}
+
+.selected {
+  outline: 4px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+}
+
+.points {
+  font-size: 1.1rem;
+}
+
+.bonus {
+  display: flex;
+  justify-content: center;
+}
+
+.cost {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin-top: auto;
+}
+
+.ruby {
+  border-top-color: var(--color-ruby);
+}
+
+.sapphire {
+  border-top-color: var(--color-sapphire);
+}
+
+.emerald {
+  border-top-color: var(--color-emerald);
+}
+
+.topaz {
+  border-top-color: var(--color-topaz);
+}
+
+.amethyst {
+  border-top-color: var(--color-amethyst);
+}
+
+.back {
+  align-items: center;
+  justify-content: center;
+  background: var(--color-card-back);
+  color: var(--color-gem-text);
+  text-align: center;
+}
+
+.empty {
+  align-items: center;
+  justify-content: center;
+  border-style: dashed;
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.backLabel {
+  white-space: pre-line;
+}

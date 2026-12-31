@@ -1,0 +1,89 @@
+import type { CardTarget } from '@/types/ui';
+import type { Action, Color } from '@/types/game';
+
+/** 異なる色を一度に取れる最大の数 */
+const MAX_DIFFERENT = 3;
+
+/**
+ * 置き場の宝石を押したあとの選択を返す。
+ * 1色だけを選んでいて同じ色を2つ取れるときは、もう一度押すと2つになる。
+ * 手にならない選び方（4色以上、同じ色2つと別の色）になる追加は受け付けない
+ * @param selection - 今の選択
+ * @param color - 押した色
+ * @param canTakeSame - その色を2つ取る手が合法か
+ * @returns 新しい選択
+ */
+export function toggleGem(
+  selection: readonly Color[],
+  color: Color,
+  canTakeSame: boolean
+): Color[] {
+  // まだ選んでいない色は足す
+  if (!selection.includes(color)) {
+    const isPair = selection.length === 2 && selection[0] === selection[1];
+    // 同じ色を2つ選んでいるか、上限の色数まで選んでいるときは足さない
+    if (isPair || selection.length >= MAX_DIFFERENT) {
+      return [...selection];
+    }
+    return [...selection, color];
+  }
+  // その色を1つだけ選んでいる状態なら、2つ取る選択に進める
+  if (selection.length === 1 && canTakeSame) {
+    return [color, color];
+  }
+  return selection.filter((selected) => selected !== color);
+}
+
+/**
+ * 宝石の選択を手にする
+ * @param selection - 選んでいる色
+ * @returns 手。手の形にならない選択は null
+ */
+export function selectionToAction(selection: readonly Color[]): Action | null {
+  // 何も選んでいなければ手が無い
+  if (selection.length === 0) {
+    return null;
+  }
+  // 同じ色2つは takeSame
+  if (selection.length === 2 && selection[0] === selection[1]) {
+    return { type: 'takeSame', color: selection[0] };
+  }
+  const distinct = new Set(selection).size === selection.length;
+  return distinct && selection.length <= MAX_DIFFERENT
+    ? { type: 'takeDifferent', colors: [...selection] }
+    : null;
+}
+
+/**
+ * 選んでいる対象を買う手にする
+ * @param target - 選んでいる対象
+ * @returns 手。山札は買えないので null
+ */
+export function buyAction(target: CardTarget): Action | null {
+  // 対象の置き場所ごとに手の形が異なる
+  switch (target.kind) {
+    case 'board':
+      return { type: 'buy', source: 'board', tier: target.tier, slot: target.slot };
+    case 'reserved':
+      return { type: 'buy', source: 'reserved', index: target.index };
+    case 'deck':
+      return null;
+  }
+}
+
+/**
+ * 選んでいる対象を予約する手にする
+ * @param target - 選んでいる対象
+ * @returns 手。予約中のカードは予約できないので null
+ */
+export function reserveAction(target: CardTarget): Action | null {
+  // 対象の置き場所ごとに手の形が異なる
+  switch (target.kind) {
+    case 'board':
+      return { type: 'reserveBoard', tier: target.tier, slot: target.slot };
+    case 'deck':
+      return { type: 'reserveDeck', tier: target.tier };
+    case 'reserved':
+      return null;
+  }
+}

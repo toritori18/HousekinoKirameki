@@ -1,0 +1,30 @@
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.opponents {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.side {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 20rem;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

@@ -1,6 +1,9 @@
 import type { Rng } from '@/engine/rng';
 import type { Action, PlayerView } from '@/types/game';
 
+/** CPU の乱数のシードを、山札に使うシードと別の列にするための値（任意の定数。出典なし） */
+export const BOT_SEED_MASK = 0x5f356495;
+
 /** CPU。状態を持たず、毎回渡される引数だけで手を決める */
 export interface Bot {
   readonly name: string;

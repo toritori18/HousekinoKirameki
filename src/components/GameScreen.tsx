@@ -1,0 +1,158 @@
+import { useState } from 'react';
+import ActionLog from '@/components/ActionLog';
+import Board from '@/components/Board';
+import DiscardDialog from '@/components/DiscardDialog';
+import OpponentPanel from '@/components/OpponentPanel';
+import PatronDialog from '@/components/PatronDialog';
+import PlayerPanel from '@/components/PlayerPanel';
+import { useGame } from '@/components/useGame';
+import { actionKey } from '@/engine';
+import type { Action, Color, Ranking } from '@/types/game';
+import { HUMAN_SEAT, type CardTarget, type GameConfig } from '@/types/ui';
+import { buyAction, reserveAction, selectionToAction, toggleGem } from '@/utils/selection';
+import styles from '@/components/GameScreen.module.css';
+
+/** GameScreen の引数 */
+interface GameScreenProps {
+  config: GameConfig;
+  onFinish: (ranking: Ranking[]) => void;
+}
+
+/**
+ * 対戦画面。表示には、人間の席から見える状態だけを使う
+ * @param props - 対局の設定と、終了画面へ進む処理
+ * @returns 要素
+ */
+export default function GameScreen({ config, onFinish }: GameScreenProps) {
+  const { view, legalKeys, result, act } = useGame(config);
+  const [selectedGems, setSelectedGems] = useState<Color[]>([]);
+  const [target, setTarget] = useState<CardTarget | null>(null);
+
+  const me = view.players[HUMAN_SEAT];
+  const myTurn = view.currentPlayer === HUMAN_SEAT && view.phase !== 'ended';
+  const canAct = myTurn && view.phase === 'action';
+
+  /**
+   * 手が今の合法手に含まれるかを調べる
+   * @param action - 手（形にならない選択は null）
+   * @returns 行えれば true
+   */
+  const isLegal = (action: Action | null): action is Action =>
+    action !== null && legalKeys.has(actionKey(action));
+
+  /**
+   * 人間の手を適用して、選択を解除する
+   * @param action - 手（行えない手は無視する）
+   */
+  const perform = (action: Action | null): void => {
+    // ボタンの無効化をすり抜けても、合法手以外は適用しない
+    if (!isLegal(action)) {
+      return;
+    }
+    act(action);
+    setSelectedGems([]);
+    setTarget(null);
+  };
+
+  const takeAction = selectionToAction(selectedGems);
+  const buy = target && buyAction(target);
+  const reserve = target && reserveAction(target);
+
+  return (
+    <div className={styles.screen}>
+      <div className={styles.opponents}>
+        {view.players.map((player, seat) =>
+          seat === HUMAN_SEAT ? null : (
+            <OpponentPanel
+              key={seat}
+              seat={seat}
+              botKind={config.botKinds[seat - 1]}
+              player={player}
+              active={view.currentPlayer === seat && view.phase !== 'ended'}
+            />
+          )
+        )}
+      </div>
+
+      <div className={styles.main}>
+        <Board
+          view={view}
+          interactive={canAct}
+          selectedGems={selectedGems}
+          target={target}
+          onGemClick={(color) => {
+            setTarget(null);
+            setSelectedGems(toggleGem(selectedGems, color, isLegal({ type: 'takeSame', color })));
+          }}
+          onSelectTarget={(next) => {
+            setSelectedGems([]);
+            setTarget(next);
+          }}
+        />
+
+        <div className={styles.side}>
+          <ActionLog view={view} />
+
+          <div className={styles.controls}>
+            {result && (
+              <button type="button" onClick={() => onFinish(result)}>
+                結果を見る
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={!isLegal(takeAction)}
+              onClick={() => perform(takeAction)}
+            >
+              取る
+            </button>
+            <button type="button" disabled={!isLegal(buy)} onClick={() => perform(buy)}>
+              買う
+            </button>
+            <button type="button" disabled={!isLegal(reserve)} onClick={() => perform(reserve)}>
+              予約する
+            </button>
+            <button
+              type="button"
+              disabled={selectedGems.length === 0 && target === null}
+              onClick={() => {
+                setSelectedGems([]);
+                setTarget(null);
+              }}
+            >
+              選択を解除
+            </button>
+            {isLegal({ type: 'pass' }) && (
+              <button type="button" onClick={() => perform({ type: 'pass' })}>
+                パス
+              </button>
+            )}
+          </div>
+
+          <PlayerPanel
+            player={me}
+            interactive={canAct}
+            target={target}
+            onSelectTarget={(next) => {
+              setSelectedGems([]);
+              setTarget(next);
+            }}
+          />
+        </div>
+      </div>
+
+      {myTurn && view.phase === 'discard' && (
+        <DiscardDialog
+          tokens={me.tokens}
+          onDiscard={(token) => perform({ type: 'discard', token })}
+        />
+      )}
+      {myTurn && view.phase === 'choosePatron' && (
+        <PatronDialog
+          patrons={view.patrons.filter((patron) => view.patronChoices.includes(patron.id))}
+          onChoose={(patronId) => perform({ type: 'choosePatron', patronId })}
+        />
+      )}
+    </div>
+  );
+}

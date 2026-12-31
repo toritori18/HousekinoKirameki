@@ -1,0 +1,73 @@
+import CardView from '@/components/CardView';
+import GemToken from '@/components/GemToken';
+import { MAX_RESERVED, MAX_TOKENS, TOKEN_TYPES, bonusOf, scoreOf } from '@/engine';
+import { COLORS, type PlayerViewPlayer } from '@/types/game';
+import type { CardTarget } from '@/types/ui';
+import { describeRequirement } from '@/utils/logText';
+import styles from '@/components/PlayerPanel.module.css';
+
+/** PlayerPanel の引数 */
+interface PlayerPanelProps {
+  player: PlayerViewPlayer;
+  interactive: boolean;
+  target: CardTarget | null;
+  onSelectTarget: (target: CardTarget) => void;
+}
+
+/**
+ * 自分のトークン・ボーナス・予約・点数
+ * @param props - 自分の持ち物と選択
+ * @returns 要素
+ */
+export default function PlayerPanel({
+  player,
+  interactive,
+  target,
+  onSelectTarget,
+}: PlayerPanelProps) {
+  const bonus = bonusOf(player);
+  const tokenTotal = TOKEN_TYPES.reduce((sum, token) => sum + player.tokens[token], 0);
+  const reserved = player.reserved ?? [];
+
+  return (
+    <section className={styles.panel} aria-label="あなたの持ち物">
+      <h2 className={styles.title}>あなた: {scoreOf(player)}点</h2>
+      <div className={styles.row}>
+        <span className={styles.label}>
+          トークン {tokenTotal}/{MAX_TOKENS}
+        </span>
+        {TOKEN_TYPES.map((token) => (
+          <GemToken key={token} type={token} count={player.tokens[token]} small />
+        ))}
+      </div>
+      <div className={styles.row}>
+        <span className={styles.label}>ボーナス</span>
+        {COLORS.map((color) => (
+          <GemToken key={color} type={color} count={bonus[color]} small />
+        ))}
+      </div>
+      <div className={styles.row}>
+        <span className={styles.label}>パトロン</span>
+        <span>
+          {player.patrons.length === 0
+            ? 'なし'
+            : player.patrons.map(describeRequirement).join(' / ')}
+        </span>
+      </div>
+      <div className={styles.row}>
+        <span className={styles.label}>
+          予約 {reserved.length}/{MAX_RESERVED}
+        </span>
+        {reserved.map((card, index) => (
+          <CardView
+            key={card.id}
+            card={card}
+            selected={target?.kind === 'reserved' && target.index === index}
+            disabled={!interactive}
+            onSelect={() => onSelectTarget({ kind: 'reserved', index })}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
