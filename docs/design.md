@@ -31,14 +31,15 @@ M1 の型・エンジンの API・CPU の interface・画面の設計。
 | `src/engine/actions.ts` | `legalActions`・`actionKey` |
 | `src/engine/apply.ts` | `applyAction`（手番の終わりの処理を含む） |
 | `src/engine/view.ts` | `getPlayerView` |
-| `src/engine/result.ts` | `scoreOf`・`getResult` |
+| `src/engine/result.ts` | `scoreOf`・`countTokens`・`getResult` |
 | `src/engine/index.ts` | 上の関数をまとめて公開する |
 | `src/data/cards.ts`・`src/data/patrons.ts` | 独自のカード90枚・パトロン10枚 |
 | `src/data/patronPortraits.ts` | パトロンの絵の見た目（ID ごとの部品の組み合わせ） |
 | `src/bots/` | `Bot` interface・`RandomBot`・`HeuristicBot`・対局シミュレータ |
 | `src/components/` | 画面の部品（`*.tsx` と同名の `*.module.css`）と、画面で使うフック（`useGame.ts`） |
+| `src/utils/` | 画面の表示や操作に使う純粋な関数（名前の表示・行動の記録の文・順位の表示・宝石の選択） |
 | `src/styles/globals.css` | 全体の色・フォントなど（`src/pages/_app.tsx` で読み込む） |
-| `tests/` | エンジン・データ・CPU のテスト（`*.test.ts`） |
+| `tests/` | エンジン・データ・CPU・画面で使う関数のテスト（`*.test.ts`） |
 
 ## 3. 定数（`src/engine/constants.ts`）
 
@@ -156,6 +157,7 @@ export interface GameState {
 | `getPlayerView(state, playerIndex): PlayerView` | そのプレイヤーから見える状態 |
 | `scoreOf(player): number` | 点数（カード + パトロン） |
 | `bonusOf(player): GemCounts` | 色ごとのボーナス |
+| `countTokens(tokens): number` | 持っているトークンの合計（虹石を含む） |
 | `getResult(state): Ranking[]` | 順位。点数の高い順、同点なら買ったカードの少ない順、それでも同じなら同じ順位 |
 
 ### 手番の流れ（`applyAction`）
@@ -308,7 +310,7 @@ phase が action のときは、上から順に、当てはまった最初の手
 | `PointsBadge` | 点数を表す金色の星のメダル |
 | `PatronPortrait` | パトロンの人物の絵（`PatronHead`・`PatronCostume`・`PatronHeadwear` を組み合わせる） |
 | `PatronRequirement` | パトロンの条件（宝石の絵と数） |
-| `PlayerPanel` | 自分のトークン・ボーナス・パトロン・予約したカード・点数 |
+| `PlayerPanel` | 自分のトークン（合計/上限も出す）・ボーナス・パトロン・予約したカード・点数 |
 | `OpponentPanel` | 相手1人の点数・予約枚数・トークン（合計/上限も出す）・ボーナス（予約中のカードは絵を出さず、枚数だけ） |
 | `ActionLog` | 手番の順番、手番中のプレイヤー、直近3件の行動の記録 |
 | `DiscardDialog`・`PatronDialog` | トークンを戻す・パトロンを選ぶ |
@@ -319,6 +321,7 @@ phase が action のときは、上から順に、当てはまった最初の手
 | 対象 | ファイル | 中身 |
 |---|---|---|
 | エンジン | `tests/engine/*.test.ts` | rules.md の項目ごと（宝石の取り方、虹石、予約の上限と山札が空の段、購入とボーナス、補充、トークンの上限、パトロン、終了のラウンド、同点、パス、見える状態） |
+| 画面で使う関数 | `tests/utils/*.test.ts` | 行動の記録の文、宝石の選択（押したときの変化、手への変換、自動で獲得する完成の判定） |
 | データ | `tests/data/*.test.ts` | requirements.md の 4章の条件 |
 | CPU | `tests/bots/*.test.ts` | 2〜4人の RandomBot 同士が例外なく終わる、同じシードで同じ手、1手 100ms 未満、受け入れ基準（4人戦で HeuristicBot が 200局中 180局以上1位。席の順番はシードごとに入れ替える。シードは 32ビット全体に散らす。手番の上限で打ち切った局は1位に数えない） |
 

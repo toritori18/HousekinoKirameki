@@ -1,9 +1,8 @@
 import type { BotKind } from '@/bots';
 import GemToken from '@/components/GemToken';
-import { MAX_TOKENS, TOKEN_TYPES, bonusOf, scoreOf } from '@/engine';
+import { MAX_TOKENS, TOKEN_TYPES, bonusOf, countTokens, scoreOf } from '@/engine';
 import { COLORS, type PlayerViewPlayer } from '@/types/game';
 import { BOT_KIND_LABELS, playerName } from '@/utils/labels';
-import { countTokens } from '@/utils/tokens';
 import styles from '@/components/OpponentPanel.module.css';
 
 /** OpponentPanel の引数 */

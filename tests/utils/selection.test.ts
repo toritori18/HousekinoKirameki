@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { actionKey } from '@/engine';
-import type { Action, Color } from '@/types/game';
+import { actionKey, legalActions } from '@/engine';
+import type { Action, TokenCounts } from '@/types/game';
 import {
   buyAction,
   isSelectionComplete,
@@ -8,6 +8,7 @@ import {
   selectionToAction,
   toggleGem,
 } from '@/utils/selection';
+import { makeState, tokens } from '@tests/engine/helpers';
 
 describe('toggleGem', () => {
   it('1色だけの選択で2つ取れるときは、もう一度押すと2つになり、さらに押すと解除される', () => {
@@ -46,30 +47,18 @@ describe('selectionToAction', () => {
 });
 
 /**
- * 指定した手だけを合法とする判定を作る
- * @param actions - 合法手
+ * 置き場がその状態のときの、エンジンの合法手で判定する関数を作る
+ * @param supply - 宝石置き場（指定しない色は 0）
  * @returns 手が合法かを調べる関数
  */
-function legalOnly(actions: Action[]): (action: Action | null) => boolean {
-  const keys = new Set(actions.map(actionKey));
+function legalWith(supply: Partial<TokenCounts>): (action: Action | null) => boolean {
+  const keys = new Set(legalActions(makeState({ supply: tokens(supply) })).map(actionKey));
   return (action) => action !== null && keys.has(actionKey(action));
-}
-
-/**
- * 異なる色を取る手を作る
- * @param colors - 取る色
- * @returns 手
- */
-function take(...colors: Color[]): Action {
-  return { type: 'takeDifferent', colors };
 }
 
 describe('isSelectionComplete', () => {
   it('置き場に3色あれば、違う色3つか同じ色2つで完成する', () => {
-    const isLegal = legalOnly([
-      take('ruby', 'sapphire', 'emerald'),
-      { type: 'takeSame', color: 'ruby' },
-    ]);
+    const isLegal = legalWith({ ruby: 4, sapphire: 4, emerald: 4 });
     expect(isSelectionComplete([], isLegal)).toBe(false);
     expect(isSelectionComplete(['ruby'], isLegal)).toBe(false);
     expect(isSelectionComplete(['ruby', 'sapphire'], isLegal)).toBe(false);
@@ -77,20 +66,22 @@ describe('isSelectionComplete', () => {
     expect(isSelectionComplete(['ruby', 'ruby'], isLegal)).toBe(true);
   });
 
-  it('置き場が2色だけなら、その2色を選んだ時点で完成する', () => {
-    const isLegal = legalOnly([take('ruby', 'sapphire')]);
+  it('置き場が2色だけなら、1色では「取る」で確定でき、2色を選んだ時点で完成する', () => {
+    const isLegal = legalWith({ ruby: 1, sapphire: 1 });
+    expect(isLegal(selectionToAction(['ruby']))).toBe(true);
     expect(isSelectionComplete(['ruby'], isLegal)).toBe(false);
     expect(isSelectionComplete(['sapphire', 'ruby'], isLegal)).toBe(true);
   });
 
-  it('置き場が1色だけで2つ取れるときは、2つ選んで完成する', () => {
-    const isLegal = legalOnly([take('ruby'), { type: 'takeSame', color: 'ruby' }]);
+  it('置き場が1色だけで2つ取れるときは、1つでは「取る」で確定でき、2つで完成する', () => {
+    const isLegal = legalWith({ ruby: 4 });
+    expect(isLegal(selectionToAction(['ruby']))).toBe(true);
     expect(isSelectionComplete(['ruby'], isLegal)).toBe(false);
     expect(isSelectionComplete(['ruby', 'ruby'], isLegal)).toBe(true);
   });
 
   it('置き場が1色だけで2つ取れないときは、1つで完成する', () => {
-    expect(isSelectionComplete(['ruby'], legalOnly([take('ruby')]))).toBe(true);
+    expect(isSelectionComplete(['ruby'], legalWith({ ruby: 1 }))).toBe(true);
   });
 });
 

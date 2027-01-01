@@ -3,10 +3,9 @@ import GemToken from '@/components/GemToken';
 import PatronPortrait from '@/components/PatronPortrait';
 import PatronRequirement from '@/components/PatronRequirement';
 import PointsBadge from '@/components/PointsBadge';
-import { MAX_RESERVED, MAX_TOKENS, TOKEN_TYPES, bonusOf, scoreOf } from '@/engine';
+import { MAX_RESERVED, MAX_TOKENS, TOKEN_TYPES, bonusOf, countTokens, scoreOf } from '@/engine';
 import { COLORS, type PlayerViewPlayer } from '@/types/game';
 import type { CardTarget } from '@/types/ui';
-import { countTokens } from '@/utils/tokens';
 import styles from '@/components/PlayerPanel.module.css';
 
 /** PlayerPanel の引数 */

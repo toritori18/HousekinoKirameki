@@ -1,8 +1,7 @@
 import GemToken from '@/components/GemToken';
-import { MAX_TOKENS, TOKEN_TYPES } from '@/engine';
+import { MAX_TOKENS, TOKEN_TYPES, countTokens } from '@/engine';
 import type { TokenCounts, TokenType } from '@/types/game';
 import { GEM_NAMES } from '@/utils/labels';
-import { countTokens } from '@/utils/tokens';
 import styles from '@/components/DiscardDialog.module.css';
 
 /** DiscardDialog の引数 */
