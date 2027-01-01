@@ -39,8 +39,8 @@ const SHAPES: Readonly<Record<Tier, readonly CostShape[]>> = {
   3: [
     { points: 3, cost: [0, 2, 2, 2, 2] }, // 自分以外の4色を広く持っていれば買える
     { points: 4, cost: [0, 0, 5, 0, 4] }, // 2色を深くためる
-    { points: 4, cost: [3, 0, 2, 7, 0] }, // 1色を特に深くためる
-    { points: 5, cost: [3, 5, 0, 0, 6] }, // 最も重く、最も高得点
+    { points: 4, cost: [3, 0, 3, 4, 0] }, // 3色を広く浅く集める
+    { points: 5, cost: [3, 0, 0, 7, 0] }, // 1色を特に深く集める、最も高得点の大物
   ],
 };
 
