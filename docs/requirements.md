@@ -57,6 +57,14 @@ M1 で作るものの要件。
   ルールブックの内容物の数に合わせた（出典は [rules.md](rules.md) と同じルールブック）
 - コストの範囲・点数の範囲・パトロンの条件は本プロジェクトで決めたもの（出典なし）。
   工程5（テスト・評価）の結果を見て調整してよい
+- 3段目のコストの合計の平均は 10.75 個にそろえた。
+  手動プレイで「3段目が重い」という感想があり、
+  元のゲームを再現した公開プログラム2つ
+  （[eitanf/grandeur](https://github.com/eitanf/grandeur/blob/HEAD/card.h)、
+  [wxli3388/Splendor](https://github.com/wxli3388/Splendor/blob/HEAD/internal/serverLib/CardConfig.go)）から
+  2027-01-01 に集計した平均に合わせた。
+  参考にしたのは平均だけで、カードの一覧は写していない。
+  公式の一覧とは照合していない
 
 ## 5. 画面
 
