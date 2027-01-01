@@ -48,7 +48,7 @@ cd <プロジェクト名>
 /git:init
 ```
 
-push 前の機密情報チェックと `/check`（`.claude/hooks/pre-push`）を有効にするため、
+push 前の機密情報チェック（`.claude/hooks/pre-push`）を有効にするため、
 クローン後に必ず実行してください。
 既に `.git` がある場合は初期化をスキップし、hooks の登録のみ行います。
 
