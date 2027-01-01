@@ -21,8 +21,12 @@
 .header {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: var(--space-2);
+}
+
+/* 見出しを左に、予約枚数とボタンを右に寄せる */
+.header > .title {
+  margin-right: auto;
 }
 
 .reserved {

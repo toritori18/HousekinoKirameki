@@ -1,3 +1,4 @@
+import AcquiredCardsButton from '@/components/AcquiredCardsButton';
 import CardView from '@/components/CardView';
 import GemToken from '@/components/GemToken';
 import PatronPortrait from '@/components/PatronPortrait';
@@ -5,7 +6,8 @@ import PatronRequirement from '@/components/PatronRequirement';
 import PointsBadge from '@/components/PointsBadge';
 import { MAX_RESERVED, MAX_TOKENS, TOKEN_TYPES, bonusOf, countTokens, scoreOf } from '@/engine';
 import { COLORS, type PlayerViewPlayer } from '@/types/game';
-import type { CardTarget } from '@/types/ui';
+import { HUMAN_SEAT, type CardTarget } from '@/types/ui';
+import { playerName } from '@/utils/labels';
 import styles from '@/components/PlayerPanel.module.css';
 
 /** PlayerPanel の引数 */
@@ -16,6 +18,8 @@ interface PlayerPanelProps {
   /** クリックするとその場で購入される対象かを調べる関数 */
   isInstantBuy: (target: CardTarget) => boolean;
   onSelectTarget: (target: CardTarget) => void;
+  /** 取得カードの窓を開く */
+  onShowCards: (opener: HTMLButtonElement) => void;
 }
 
 /**
@@ -29,6 +33,7 @@ export default function PlayerPanel({
   target,
   isInstantBuy,
   onSelectTarget,
+  onShowCards,
 }: PlayerPanelProps) {
   const bonus = bonusOf(player);
   const tokenTotal = countTokens(player.tokens);
@@ -41,6 +46,11 @@ export default function PlayerPanel({
         <span className={styles.label}>
           予約 {reserved.length}/{MAX_RESERVED}
         </span>
+        <AcquiredCardsButton
+          owner={playerName(HUMAN_SEAT)}
+          count={player.cards.length}
+          onOpen={onShowCards}
+        />
       </div>
       <div className={styles.holdings}>
         <div className={styles.row}>
