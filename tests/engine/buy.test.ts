@@ -30,6 +30,7 @@ describe('購入', () => {
     expect(next.players[0].cards).toEqual([target]);
     expect(next.board[0][0]?.id).toBe('d1-0');
     expect(next.log[0].boughtCardId).toBe('target');
+    expect(next.log[0].payment).toEqual(tokens({ sapphire: 3, emerald: 1 }));
     expect(scoreOf(next.players[0])).toBe(1);
     expect(bonusOf(next.players[0]).ruby).toBe(1);
   });
@@ -42,6 +43,7 @@ describe('購入', () => {
     const next = applyAction(stateWith(owner), buyFirst);
 
     expect(next.players[0].tokens).toEqual(tokens({ sapphire: 1 }));
+    expect(next.log[0].payment).toEqual(tokens({ sapphire: 1, emerald: 1 }));
   });
 
   it('足りない分だけ虹石で払う', () => {
@@ -50,6 +52,7 @@ describe('購入', () => {
 
     expect(next.players[0].tokens).toEqual(tokens({ rainbow: 1 }));
     expect(next.supply.rainbow).toBe(7);
+    expect(next.log[0].payment).toEqual(tokens({ sapphire: 1, emerald: 1, rainbow: 2 }));
   });
 
   it('虹石を足しても足りなければ買えない', () => {
@@ -70,6 +73,7 @@ describe('購入', () => {
     expect(next.players[0].tokens).toEqual(tokens({ ruby: 2 }));
     expect(next.supply).toEqual(state.supply);
     expect(next.players[0].cards).toHaveLength(6);
+    expect(next.log[0].payment).toEqual(tokens());
   });
 
   it('予約したカードを買える。場は変わらない', () => {
@@ -84,6 +88,12 @@ describe('購入', () => {
     expect(next.players[0].cards).toEqual([target]);
     expect(next.board).toEqual(state.board);
     expect(next.log[0].boughtCardId).toBe('target');
+  });
+
+  it('購入以外の記録には支払いが入らない', () => {
+    const next = applyAction(makeState(), { type: 'reserveDeck', tier: 1 });
+
+    expect(next.log[0]).not.toHaveProperty('payment');
   });
 
   it('山札が尽きた段で買うと、その枠は null になる', () => {

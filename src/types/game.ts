@@ -63,6 +63,8 @@ export interface LogEntry {
   action: Action;
   /** 買ったカードの ID */
   boughtCardId?: string;
+  /** 買ったときに支払ったトークン（ボーナスで割り引いた後の数） */
+  payment?: TokenCounts;
   /** 受け取ったパトロンの ID */
   patronId?: string;
 }
