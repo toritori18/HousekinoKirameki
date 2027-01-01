@@ -50,6 +50,12 @@ describe('カードのデータ', () => {
     });
   });
 
+  it('3段目のコストの合計の平均は 10.75', () => {
+    const totals = CARDS.filter((c) => c.tier === 3).map(totalCost);
+
+    expect(totals.reduce((sum, n) => sum + n, 0) / totals.length).toBe(10.75);
+  });
+
   it('コストの各値は 0 以上の整数', () => {
     const amounts = CARDS.flatMap((c) => COLORS.map((color) => c.cost[color]));
 
