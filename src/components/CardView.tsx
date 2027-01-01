@@ -1,6 +1,7 @@
 import GemToken from '@/components/GemToken';
 import PointsBadge from '@/components/PointsBadge';
-import { COLORS, type Card } from '@/types/game';
+import type { Card } from '@/types/game';
+import { costColors } from '@/utils/cost';
 import styles from '@/components/CardView.module.css';
 
 /** CardView の引数 */
@@ -46,7 +47,7 @@ export default function CardView({
         <span className={styles.costArea}>
           <span className={styles.costTitle}>コスト</span>
           <span className={styles.cost}>
-            {COLORS.filter((color) => card.cost[color] > 0).map((color) => (
+            {costColors(card.cost).map((color) => (
               <GemToken key={color} type={color} count={card.cost[color]} small times />
             ))}
           </span>

@@ -39,7 +39,7 @@ export default function PlayerPanel({
           予約 {reserved.length}/{MAX_RESERVED}
         </span>
       </div>
-      <div className={styles.group}>
+      <div className={styles.holdings}>
         <div className={styles.row}>
           <span className={styles.label}>
             トークン {tokenTotal}/{MAX_TOKENS}

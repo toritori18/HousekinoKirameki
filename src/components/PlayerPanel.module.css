@@ -44,6 +44,24 @@
   color: var(--color-muted);
 }
 
+/* 画面の幅に関係なく、上にトークン、下にボーナスを積み、同じ色の宝石を上下にそろえる */
+.holdings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* 「トークン 10/10」が収まる幅にする。「予約」「パトロン」の見出しは広げない */
+.holdings .label {
+  min-width: 6.5rem;
+  white-space: nowrap;
+}
+
+/* 個数が2桁でも後ろの宝石がずれないように、2桁ぶんの幅を確保する */
+.holdings .row > span:not(.label) {
+  min-width: calc(var(--gem-size) + var(--space-1) + 2.25ch);
+}
+
 .patron {
   display: inline-flex;
   align-items: center;
