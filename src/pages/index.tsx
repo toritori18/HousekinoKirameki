@@ -2,19 +2,14 @@ import Head from 'next/head';
 import { useState } from 'react';
 import type { BotKind } from '@/bots';
 import GameScreen from '@/components/GameScreen';
-import ResultScreen from '@/components/ResultScreen';
 import StartScreen from '@/components/StartScreen';
-import type { Ranking } from '@/types/game';
 import type { GameConfig } from '@/types/ui';
 
 /** 仮題 */
 const TITLE = '宝石商の工房';
 
 /** 表示している画面 */
-type Screen =
-  | { name: 'start' }
-  | { name: 'game'; config: GameConfig }
-  | { name: 'result'; config: GameConfig; ranking: Ranking[] };
+type Screen = { name: 'start' } | { name: 'game'; config: GameConfig };
 
 /**
  * 新しいシードで1局の設定を作る。
@@ -27,7 +22,7 @@ function newConfig(botKinds: readonly BotKind[]): GameConfig {
 }
 
 /**
- * 開始 → 対戦 → 終了 を切り替える
+ * 開始と対戦を切り替える（結果は対戦画面の上の窓に出す）
  * @returns 要素
  */
 export default function Home() {
@@ -49,13 +44,6 @@ export default function Home() {
           <GameScreen
             key={screen.config.seed}
             config={screen.config}
-            onFinish={(ranking) => setScreen({ name: 'result', config: screen.config, ranking })}
-          />
-        )}
-        {screen.name === 'result' && (
-          <ResultScreen
-            ranking={screen.ranking}
-            botKinds={screen.config.botKinds}
             onRetry={() => setScreen({ name: 'game', config: newConfig(screen.config.botKinds) })}
             onBackToStart={() => setScreen({ name: 'start' })}
           />

@@ -5,9 +5,10 @@ import DiscardDialog from '@/components/DiscardDialog';
 import OpponentPanel from '@/components/OpponentPanel';
 import PatronDialog from '@/components/PatronDialog';
 import PlayerPanel from '@/components/PlayerPanel';
+import ResultDialog from '@/components/ResultDialog';
 import { useGame } from '@/components/useGame';
 import { TIERS, actionKey } from '@/engine';
-import type { Action, Color, Ranking } from '@/types/game';
+import type { Action, Color } from '@/types/game';
 import { HUMAN_SEAT, type CardTarget, type GameConfig } from '@/types/ui';
 import {
   buyAction,
@@ -22,20 +23,24 @@ import styles from '@/components/GameScreen.module.css';
 /** GameScreen の引数 */
 interface GameScreenProps {
   config: GameConfig;
-  onFinish: (ranking: Ranking[]) => void;
+  /** 同じ設定で新しい対局を始める */
+  onRetry: () => void;
+  onBackToStart: () => void;
 }
 
 /**
  * 対戦画面。表示には、人間の席から見える状態だけを使う
- * @param props - 対局の設定と、終了画面へ進む処理
+ * @param props - 対局の設定と、対局が終わった後の操作
  * @returns 要素
  */
-export default function GameScreen({ config, onFinish }: GameScreenProps) {
+export default function GameScreen({ config, onRetry, onBackToStart }: GameScreenProps) {
   const { view, legalKeys, result, act, canUndo, undo } = useGame(config);
   const [selectedGems, setSelectedGems] = useState<Color[]>([]);
   const [target, setTarget] = useState<CardTarget | null>(null);
   /** 「予約する」を先に押して、予約するカードを選んでいる最中か */
   const [reserving, setReserving] = useState(false);
+  /** 結果の窓を閉じて、最後の盤面を見ているか */
+  const [resultClosed, setResultClosed] = useState(false);
 
   const me = view.players[HUMAN_SEAT];
   const myTurn = view.currentPlayer === HUMAN_SEAT && view.phase !== 'ended';
@@ -182,8 +187,14 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
           <ActionLog view={view} />
 
           <div className={styles.controls}>
-            {result && (
-              <button type="button" onClick={() => onFinish(result)}>
+            {result && resultClosed && (
+              // 閉じた直後もキーボードで開き直せるように、フォーカスを移す
+              <button
+                type="button"
+                className={styles.showResult}
+                autoFocus
+                onClick={() => setResultClosed(false)}
+              >
                 結果を見る
               </button>
             )}
@@ -228,6 +239,16 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
         </div>
       </div>
 
+      {result && !resultClosed && (
+        <ResultDialog
+          ranking={result}
+          players={view.players}
+          botKinds={config.botKinds}
+          onRetry={onRetry}
+          onBackToStart={onBackToStart}
+          onClose={() => setResultClosed(true)}
+        />
+      )}
       {myTurn && view.phase === 'discard' && (
         <DiscardDialog
           tokens={me.tokens}

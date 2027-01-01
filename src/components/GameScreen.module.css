@@ -31,3 +31,14 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* 結果の窓を閉じた後に開き直すボタン。ほかの操作より目立つように塗る */
+.showResult {
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-card-back);
+  border: 2px solid var(--color-card-back);
+  border-radius: var(--radius);
+  color: var(--color-gem-text);
+  font-weight: bold;
+  cursor: pointer;
+}
