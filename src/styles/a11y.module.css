@@ -1,0 +1,9 @@
+/* 画面には出さず、読み上げだけに使う文字。複数の部品で使うので、部品の CSS とは分ける */
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

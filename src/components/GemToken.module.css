@@ -26,6 +26,32 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* 個数を絵の中央に重ねる */
+.inside {
+  position: relative;
+}
+
+/* 5色どの石の上でも読めるように、白い太字に濃い縁を付ける */
+.inside .count {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-gem-text);
+  font-size: 1.15em;
+  line-height: 1;
+  text-shadow:
+    1px 0 0 var(--color-text),
+    -1px 0 0 var(--color-text),
+    0 1px 0 var(--color-text),
+    0 -1px 0 var(--color-text),
+    1px 1px 0 var(--color-text),
+    -1px -1px 0 var(--color-text),
+    1px -1px 0 var(--color-text),
+    -1px 1px 0 var(--color-text);
+}
+
 .stone {
   fill: var(--gem-color);
 }

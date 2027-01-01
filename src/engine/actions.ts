@@ -17,11 +17,14 @@ const TAKE_DIFFERENT_COUNT = 3;
  * カードを買うときの支払いを決める。
  * 色ごとに、ボーナスで割り引いた分をまず宝石で払い、足りない分だけ虹石で払う
  * （払い方を選べないのは本プロジェクトの決定。出典なし）
- * @param player - 買うプレイヤー
+ * @param player - 買うプレイヤー（見える状態のプレイヤーも渡せる）
  * @param card - 買うカード
  * @returns 支払うトークン。支払えないときは null
  */
-export function getPayment(player: PlayerState, card: Card): TokenCounts | null {
+export function getPayment(
+  player: Pick<PlayerState, 'tokens' | 'cards'>,
+  card: Card
+): TokenCounts | null {
   const bonus = bonusOf(player);
   const payment: TokenCounts = {
     ruby: 0,

@@ -66,6 +66,12 @@ main button[type='button']:not([class]) {
   cursor: pointer;
 }
 
+/* 押した状態のボタン。アクセント色の背景は文字とのコントラストが 4.5:1 に届かないため、濃い茶色を使う */
+main button[type='button']:not([class])[aria-pressed='true'] {
+  background: var(--color-card-back);
+  color: var(--color-gem-text);
+}
+
 main button[type='submit']:disabled,
 main button[type='button']:not([class]):disabled {
   border-color: var(--color-border);
