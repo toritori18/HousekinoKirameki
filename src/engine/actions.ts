@@ -21,7 +21,10 @@ const TAKE_DIFFERENT_COUNT = 3;
  * @param card - 買うカード
  * @returns 支払うトークン。支払えないときは null
  */
-export function getPayment(player: PlayerState, card: Card): TokenCounts | null {
+export function getPayment(
+  player: Pick<PlayerState, 'tokens' | 'cards'>,
+  card: Card
+): TokenCounts | null {
   const bonus = bonusOf(player);
   const payment: TokenCounts = {
     ruby: 0,

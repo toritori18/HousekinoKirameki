@@ -1,5 +1,6 @@
+import { getPayment } from '@/engine';
 import type { CardTarget } from '@/types/ui';
-import { COLORS, type Action, type Color } from '@/types/game';
+import { COLORS, type Action, type Card, type Color, type PlayerState } from '@/types/game';
 
 /** 異なる色を一度に取れる最大の数 */
 const MAX_DIFFERENT = 3;
@@ -104,4 +105,44 @@ export function reserveAction(target: CardTarget): Action | null {
     case 'reserved':
       return null;
   }
+}
+
+/** clickAction の引数 */
+interface CardClick {
+  target: CardTarget;
+  /** クリックしたカード。山札は null */
+  card: Card | null;
+  /** 買う人の持ち物 */
+  player: Pick<PlayerState, 'tokens' | 'cards'>;
+  /** 予約するカードを選んでいる最中なら true */
+  reserving: boolean;
+  /** 手が今の合法手かを調べる関数 */
+  isLegal: (action: Action | null) => boolean;
+}
+
+/**
+ * カードや山札をクリックしたときに、すぐ行う手を決める。
+ * 予約するカードを選んでいる最中は、場のカードと山札は予約する。
+ * それ以外は、虹石を使わずに買えるカードだけをすぐ買う（虹石を使うかは、ボタンで確かめてから決める）
+ * @param click - クリックした対象と、そのときの状況
+ * @returns すぐ行う手。選択するだけなら null
+ */
+export function clickAction({
+  target,
+  card,
+  player,
+  reserving,
+  isLegal,
+}: CardClick): Action | null {
+  // 予約中のカードは予約できないので、通常のクリックとして扱う
+  if (reserving && target.kind !== 'reserved') {
+    const reserve = reserveAction(target);
+    return isLegal(reserve) ? reserve : null;
+  }
+  const buy = buyAction(target);
+  // 山札と、今は買えないカードは選択だけする
+  if (!card || !isLegal(buy)) {
+    return null;
+  }
+  return getPayment(player, card)?.rainbow === 0 ? buy : null;
 }

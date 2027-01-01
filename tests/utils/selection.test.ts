@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { actionKey, legalActions } from '@/engine';
-import type { Action, TokenCounts } from '@/types/game';
+import type { Action, PlayerState, TokenCounts } from '@/types/game';
+import type { CardTarget } from '@/types/ui';
 import {
   buyAction,
+  clickAction,
   isSelectionComplete,
   reserveAction,
   selectionToAction,
   toggleGem,
 } from '@/utils/selection';
-import { makeState, tokens } from '@tests/engine/helpers';
+import { bonusCards, card, makeState, player, tokens } from '@tests/engine/helpers';
 
 describe('toggleGem', () => {
   it('1色だけの選択で2つ取れるときは、もう一度押すと2つになり、さらに押すと解除される', () => {
@@ -90,5 +92,71 @@ describe('buyAction・reserveAction', () => {
     expect(buyAction({ kind: 'deck', tier: 1 })).toBeNull();
     expect(reserveAction({ kind: 'reserved', index: 0 })).toBeNull();
     expect(reserveAction({ kind: 'deck', tier: 2 })).toEqual({ type: 'reserveDeck', tier: 2 });
+  });
+});
+
+describe('clickAction', () => {
+  // 場と予約のカードは、どれも蒼玉3で買える
+  const board: CardTarget = { kind: 'board', tier: 1, slot: 0 };
+  const deck: CardTarget = { kind: 'deck', tier: 2 };
+  const reserved: CardTarget = { kind: 'reserved', index: 0 };
+
+  /**
+   * 手番の席の持ち物を決めて、クリックしたときの手を調べる
+   * @param target - クリックする対象
+   * @param owner - 手番の席の持ち物
+   * @param reserving - 予約するカードを選んでいる最中か
+   * @returns すぐ行う手。選択するだけなら null
+   */
+  function click(target: CardTarget, owner: PlayerState, reserving = false): Action | null {
+    const state = makeState({ players: [owner, player()] });
+    const keys = new Set(legalActions(state).map(actionKey));
+    const clicked =
+      target.kind === 'board'
+        ? state.board[target.tier - 1][target.slot]
+        : target.kind === 'reserved'
+          ? owner.reserved[target.index]
+          : null;
+    return clickAction({
+      target,
+      card: clicked,
+      player: owner,
+      reserving,
+      isLegal: (action) => action !== null && keys.has(actionKey(action)),
+    });
+  }
+
+  const buyBoard = { type: 'buy', source: 'board', tier: 1, slot: 0 };
+  const rich = player({ tokens: tokens({ sapphire: 3 }) });
+
+  it('虹石なしで買えるカードは、すぐ買う', () => {
+    expect(click(board, rich)).toEqual(buyBoard);
+    expect(click(board, player({ cards: bonusCards('sapphire', 3) }))).toEqual(buyBoard);
+  });
+
+  it('虹石が必要なカード、買えないカード、山札は選択だけする', () => {
+    expect(click(board, player({ tokens: tokens({ sapphire: 2, rainbow: 1 }) }))).toBeNull();
+    expect(click(board, player())).toBeNull();
+    expect(click(deck, rich)).toBeNull();
+  });
+
+  it('虹石なしで買える予約カードは、予約するカードを選んでいる最中でもすぐ買う', () => {
+    const owner = player({ tokens: tokens({ sapphire: 3 }), reserved: [card('r')] });
+    const buy = { type: 'buy', source: 'reserved', index: 0 };
+
+    expect(click(reserved, owner)).toEqual(buy);
+    expect(click(reserved, owner, true)).toEqual(buy);
+  });
+
+  it('予約するカードを選んでいる最中は、買えるカードでも場と山札を予約する', () => {
+    expect(click(board, rich, true)).toEqual({ type: 'reserveBoard', tier: 1, slot: 0 });
+    expect(click(deck, rich, true)).toEqual({ type: 'reserveDeck', tier: 2 });
+  });
+
+  it('予約が3枚のときは予約しない', () => {
+    const full = player({ reserved: [card('r1'), card('r2'), card('r3')] });
+
+    expect(click(board, full, true)).toBeNull();
+    expect(click(deck, full, true)).toBeNull();
   });
 });

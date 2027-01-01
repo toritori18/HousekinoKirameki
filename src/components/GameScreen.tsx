@@ -6,11 +6,12 @@ import OpponentPanel from '@/components/OpponentPanel';
 import PatronDialog from '@/components/PatronDialog';
 import PlayerPanel from '@/components/PlayerPanel';
 import { useGame } from '@/components/useGame';
-import { actionKey } from '@/engine';
+import { TIERS, actionKey } from '@/engine';
 import type { Action, Color, Ranking } from '@/types/game';
 import { HUMAN_SEAT, type CardTarget, type GameConfig } from '@/types/ui';
 import {
   buyAction,
+  clickAction,
   isSelectionComplete,
   reserveAction,
   selectionToAction,
@@ -33,6 +34,8 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
   const { view, legalKeys, result, act, canUndo, undo } = useGame(config);
   const [selectedGems, setSelectedGems] = useState<Color[]>([]);
   const [target, setTarget] = useState<CardTarget | null>(null);
+  /** 「予約する」を先に押して、予約するカードを選んでいる最中か */
+  const [reserving, setReserving] = useState(false);
 
   const me = view.players[HUMAN_SEAT];
   const myTurn = view.currentPlayer === HUMAN_SEAT && view.phase !== 'ended';
@@ -46,6 +49,13 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
   const isLegal = (action: Action | null): action is Action =>
     action !== null && legalKeys.has(actionKey(action));
 
+  /** 宝石・カードの選択と、予約するカードを選ぶ状態を終える */
+  const clearSelection = (): void => {
+    setSelectedGems([]);
+    setTarget(null);
+    setReserving(false);
+  };
+
   /**
    * 人間の手を適用して、選択を解除する
    * @param action - 手（行えない手は無視する）
@@ -56,8 +66,7 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
       return;
     }
     act(action);
-    setSelectedGems([]);
-    setTarget(null);
+    clearSelection();
   };
 
   /**
@@ -67,6 +76,7 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
   const pickGem = (color: Color): void => {
     const next = toggleGem(selectedGems, color, isLegal({ type: 'takeSame', color }));
     setTarget(null);
+    setReserving(false);
     // まだ宝石を足せる間は、選び直せるように選択にとどめる
     if (isSelectionComplete(next, isLegal)) {
       perform(selectionToAction(next));
@@ -75,16 +85,52 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
     }
   };
 
+  /**
+   * カードや山札を押す。すぐ行える手があれば行い、無ければ選択する
+   * @param next - 押した対象
+   */
+  const pickTarget = (next: CardTarget): void => {
+    const card =
+      next.kind === 'board'
+        ? view.board[next.tier - 1][next.slot]
+        : next.kind === 'reserved'
+          ? (me.reserved?.[next.index] ?? null)
+          : null;
+    const action = clickAction({ target: next, card, player: me, reserving, isLegal });
+    // 手が決まらないときは、ボタンで決められるように選択する
+    if (action) {
+      perform(action);
+      return;
+    }
+    clearSelection();
+    setTarget(next);
+  };
+
   /** 宝石を取る前に戻して、選択を解除する */
   const undoTake = (): void => {
     undo();
-    setSelectedGems([]);
-    setTarget(null);
+    clearSelection();
   };
 
   const takeAction = selectionToAction(selectedGems);
   const buy = target && buyAction(target);
   const reserve = target && reserveAction(target);
+  const canStartReserve = TIERS.some(
+    (tier) =>
+      isLegal({ type: 'reserveDeck', tier }) ||
+      view.board[tier - 1].some((_, slot) => isLegal({ type: 'reserveBoard', tier, slot }))
+  );
+
+  /** 対象を選んでいればすぐ予約し、選んでいなければ予約するカードを選ぶ状態を切り替える */
+  const pressReserve = (): void => {
+    // 場のカードや山札を選んでいるとき
+    if (target) {
+      perform(reserve);
+      return;
+    }
+    clearSelection();
+    setReserving(!reserving);
+  };
 
   return (
     <div className={styles.screen}>
@@ -109,10 +155,7 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
           selectedGems={selectedGems}
           target={target}
           onGemClick={pickGem}
-          onSelectTarget={(next) => {
-            setSelectedGems([]);
-            setTarget(next);
-          }}
+          onSelectTarget={pickTarget}
         />
 
         <div className={styles.side}>
@@ -133,16 +176,18 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
             <button type="button" disabled={!isLegal(buy)} onClick={() => perform(buy)}>
               買う
             </button>
-            <button type="button" disabled={!isLegal(reserve)} onClick={() => perform(reserve)}>
-              予約する
+            <button
+              type="button"
+              aria-pressed={reserving || undefined}
+              disabled={target ? !isLegal(reserve) : !canStartReserve}
+              onClick={pressReserve}
+            >
+              {reserving ? '予約するカードを選択中' : '予約する'}
             </button>
             <button
               type="button"
-              disabled={selectedGems.length === 0 && target === null}
-              onClick={() => {
-                setSelectedGems([]);
-                setTarget(null);
-              }}
+              disabled={selectedGems.length === 0 && target === null && !reserving}
+              onClick={clearSelection}
             >
               選択を解除
             </button>
@@ -157,10 +202,7 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
             player={me}
             interactive={canAct}
             target={target}
-            onSelectTarget={(next) => {
-              setSelectedGems([]);
-              setTarget(next);
-            }}
+            onSelectTarget={pickTarget}
           />
         </div>
       </div>
