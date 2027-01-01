@@ -117,6 +117,8 @@ if (isValid) return true;
 
 - テストフレームワークは Vitest を使用する
 - テストファイルは `*.test.ts(x)` / `*.spec.ts(x)` 形式で配置する
+- CPU 同士の対局による評価は `tests/evaluation/*.eval.ts` に置く。
+  `npm run evaluate` だけで動き、/test と /check には含まれない
 - テストファイルが1つもない場合も /test は正常終了する（`--passWithNoTests`）
 
 ## 禁止事項

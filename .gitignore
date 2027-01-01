@@ -17,7 +17,7 @@ __pycache__/
 next-env.d.ts
 *.tsbuildinfo
 
-# 実行時のログ（/server:start が出力する）
+# 実行時のログ（/server:start）と評価の結果（npm run evaluate）
 /logs/
 
 # 環境変数（絶対にコミットしない）
