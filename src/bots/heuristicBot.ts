@@ -19,6 +19,14 @@ const TARGET_PATRON_WEIGHT = 0.5;
 /** 0点でパトロンに寄与しないカードも、評価が 0 にならないようにする値 */
 const BASE_VALUE = 1;
 const TARGET_BASE_VALUE = 0.5;
+/** 相手がいまの持ち物で買える（先に買われそうな）場のカードの、目標の評価に掛ける値（独自の値。出典なし） */
+const RIVAL_FACTOR = 0.5;
+/** 置き場の残りでまかなえない宝石1個を、目標の評価の分母に足す重み（独自の値。出典なし） */
+const BLOCKED_GEM_WEIGHT = 1;
+/** 早めに予約するカードの、点数の下限（独自の値。出典なし） */
+const EARLY_RESERVE_MIN_POINTS = 3;
+/** 早めに予約するカードの、自分の不足数の上限（独自の値。出典なし） */
+const EARLY_RESERVE_MAX_SHORTFALL = 3;
 
 /** 買う手 */
 type BuyAction = Extract<Action, { type: 'buy' }>;
@@ -99,23 +107,6 @@ function patronContribution(view: PlayerView, color: Color): number {
 }
 
 /**
- * 目標のカードを決める。場と自分の予約から、点数などを不足数で割った値が最大のもの
- * @param view - 見える状態
- * @returns 目標のカード。場にも予約にもカードが無ければ undefined
- */
-function findTarget(view: PlayerView): Card | undefined {
-  const me = view.players[view.me];
-  const candidates = [...view.board.flat(), ...(me.reserved ?? [])].filter(
-    (card): card is Card => card !== null
-  );
-  return maxBy(candidates, (card) => {
-    const value =
-      card.points + patronContribution(view, card.color) * TARGET_PATRON_WEIGHT + TARGET_BASE_VALUE;
-    return value / (shortfall(me, card) + 1);
-  });
-}
-
-/**
  * 買う手が指すカード
  * @param view - 見える状態
  * @param action - 買う手
@@ -163,13 +154,87 @@ function hasNextTurn(view: PlayerView, player: number): boolean {
 }
 
 /**
+ * 自分の次の手番までに手番が来る相手
+ * @param view - 見える状態
+ * @returns 相手の一覧
+ */
+function rivalsOf(view: PlayerView): PlayerViewPlayer[] {
+  return view.players.filter((_, i) => i !== view.me && hasNextTurn(view, i));
+}
+
+/**
+ * 相手の誰かが、いまの持ち物でそのカードを買えるか（自分の次の手番までに買われそうか）
+ * @param view - 見える状態
+ * @param card - 場のカード
+ * @returns 買える相手がいれば true
+ */
+function canRivalBuy(view: PlayerView, card: Card): boolean {
+  return rivalsOf(view).some((rival) => shortfall(rival, card) === 0);
+}
+
+/**
+ * 足りない宝石のうち、置き場の残りと持っている虹石ではまかなえない数
+ * @param view - 見える状態
+ * @param card - カード
+ * @returns 自分がいまの置き場からは集められない数
+ */
+function blockedGems(view: PlayerView, card: Card): number {
+  const me = view.players[view.me];
+  const missing = missingGems(me, card);
+  const total = COLORS.reduce(
+    (sum, color) => sum + Math.max(0, missing[color] - view.supply[color]),
+    0
+  );
+  return Math.max(0, total - me.tokens.rainbow);
+}
+
+/**
+ * 競争を考えない、目標としての評価。点数などの価値を、集める手間で割る
+ * @param view - 見える状態
+ * @param card - カード
+ * @returns 評価（0 より大きい）
+ */
+function soloTargetScore(view: PlayerView, card: Card): number {
+  const value =
+    card.points + patronContribution(view, card.color) * TARGET_PATRON_WEIGHT + TARGET_BASE_VALUE;
+  const effort =
+    shortfall(view.players[view.me], card) + blockedGems(view, card) * BLOCKED_GEM_WEIGHT;
+  return value / (effort + 1);
+}
+
+/**
+ * 場のカードと、自分の予約カード
+ * @param view - 見える状態
+ * @returns 目標にできるカード
+ */
+function targetCandidates(view: PlayerView): Card[] {
+  return [...view.board.flat(), ...(view.players[view.me].reserved ?? [])].filter(
+    (card): card is Card => card !== null
+  );
+}
+
+/**
+ * 目標のカードを決める。場と自分の予約から、相手に先に買われそうかも含めた評価が最大のもの
+ * @param view - 見える状態
+ * @returns 目標のカード。場にも予約にもカードが無ければ undefined
+ */
+export function findTarget(view: PlayerView): Card | undefined {
+  const reservedIds = new Set(view.players[view.me].reserved?.map((card) => card.id));
+  return maxBy(targetCandidates(view), (card) => {
+    // 自分の予約カードは、相手に取られない
+    const contested = !reservedIds.has(card.id) && canRivalBuy(view, card);
+    return soloTargetScore(view, card) * (contested ? RIVAL_FACTOR : 1);
+  });
+}
+
+/**
  * 2. ほかのプレイヤーが次の手番で買うと勝利の点数に届くカードを、予約して妨害する
  * @param view - 見える状態
  * @param legal - 合法手（予約の上限に達していれば、予約の手は含まれない）
  * @returns 手。当てはまらなければ undefined
  */
 function blockingReserve(view: PlayerView, legal: Action[]): Action | undefined {
-  const opponents = view.players.filter((_, i) => i !== view.me && hasNextTurn(view, i));
+  const opponents = rivalsOf(view);
   /** そのカードの購入で相手が届く点数のうち最大のもの。勝利の点数に届かないカードは 0 */
   const threat = (card: Card): number =>
     Math.max(
@@ -206,7 +271,29 @@ function bestBuy(view: PlayerView, legal: Action[]): Action | undefined {
 }
 
 /**
- * 4. 目標に足りない色を最も多く含む取り方を選ぶ
+ * 4. 競争を考えなければ目標になるカードが、相手に次の手番で買われそうなら、先に予約する。
+ * 点数が高く、自分もあと少しで買えるカードに限る
+ * @param view - 見える状態
+ * @param legal - 合法手（予約の上限に達していれば、予約の手は含まれない）
+ * @returns 手。当てはまらなければ undefined
+ */
+function earlyReserve(view: PlayerView, legal: Action[]): Action | undefined {
+  const wanted = maxBy(targetCandidates(view), (card) => soloTargetScore(view, card));
+  // 予約してまで残したいカードでなければ、宝石を取る
+  if (
+    !wanted ||
+    wanted.points < EARLY_RESERVE_MIN_POINTS ||
+    shortfall(view.players[view.me], wanted) > EARLY_RESERVE_MAX_SHORTFALL ||
+    !canRivalBuy(view, wanted)
+  ) {
+    return undefined;
+  }
+  // 自分の予約カードは場に無いので、ここでは手が見つからない
+  return reserveTarget(view, legal, wanted);
+}
+
+/**
+ * 5. 目標に足りない色を最も多く含む取り方を選ぶ
  * @param view - 見える状態
  * @param legal - 合法手
  * @param target - 目標のカード
@@ -244,7 +331,7 @@ function takeForTarget(view: PlayerView, legal: Action[], target: Card): Action 
 }
 
 /**
- * 5. 目標のカードが場にあれば予約する
+ * 6. 目標のカードが場にあれば予約する
  * @param view - 見える状態
  * @param legal - 合法手
  * @param target - 目標のカード
@@ -258,7 +345,7 @@ function reserveTarget(view: PlayerView, legal: Action[], target: Card): Action 
 }
 
 /**
- * 6. 宝石をいちばん多く取れる手を選ぶ
+ * 7. 宝石をいちばん多く取れる手を選ぶ
  * @param legal - 合法手
  * @returns 手。宝石を取る手が無ければ undefined
  */
@@ -338,11 +425,14 @@ function choosePatron(view: PlayerView, legal: Action[]): Action {
  * @returns 手
  */
 function chooseTurnAction(view: PlayerView, legal: Action[]): Action {
-  const buyOrBlock =
-    winningBuy(view, legal) ?? blockingReserve(view, legal) ?? bestBuy(view, legal);
-  // 買うか妨害する手があれば、それを選ぶ
-  if (buyOrBlock) {
-    return buyOrBlock;
+  const buyOrReserve =
+    winningBuy(view, legal) ??
+    blockingReserve(view, legal) ??
+    bestBuy(view, legal) ??
+    earlyReserve(view, legal);
+  // 買う手か、相手より先に予約する手があれば、それを選ぶ
+  if (buyOrReserve) {
+    return buyOrReserve;
   }
   const target = findTarget(view);
   const forTarget =
