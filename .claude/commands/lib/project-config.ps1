@@ -103,6 +103,9 @@ function Get-ProjectCommand {
     引用符を正しく扱えないため、Invoke-Expression で実行する。
 
     $LASTEXITCODE は直前の外部コマンドの値が残るため、実行前に 0 へ戻してから判定する。
+
+    コマンドの出力は Out-Host で画面へ流す。関数の出力に混ざると戻り値が配列になり、
+    失敗（$false）でも呼び出し側の if で真と評価される。
 #>
 function Invoke-ProjectCommand {
     param(
@@ -116,7 +119,7 @@ function Invoke-ProjectCommand {
     $global:LASTEXITCODE = 0
     Push-Location -LiteralPath $WorkingDirectory
     try {
-        Invoke-Expression $Command
+        Invoke-Expression $Command | Out-Host
         $succeeded = $?
         $exitCode = $LASTEXITCODE
     }
