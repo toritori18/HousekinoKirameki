@@ -234,6 +234,7 @@ Claude Code が特定のタスクを委譲するサブエージェントの一�
 - [M1 の要件定義](docs/requirements.md)
 - [M1 の設計](docs/design.md)
 - [M1 の評価レポート](docs/evaluation.md)
+- [jev の技術検証（CPU の判断）](docs/jev-spike.md)
 - [ゲームのルール](docs/rules.md)
 - [ゲームの方向性（宝石のきらめき）](docs/direction-proposal.md)
 
