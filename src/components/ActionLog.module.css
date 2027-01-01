@@ -48,6 +48,8 @@
 
 /* 買ったカードの枠。inline のままなら、上下の枠線は行の高さに影響しない */
 .card {
+  /* 中の読み上げ用の文字（絶対配置）の基準を、この枠にする */
+  position: relative;
   margin: 0 1px;
   padding: 0 var(--space-1);
   border: 1px solid var(--color-border);

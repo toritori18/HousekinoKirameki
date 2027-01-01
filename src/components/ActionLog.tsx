@@ -4,9 +4,10 @@ import type { PlayerView } from '@/types/game';
 import { playerName, turnOrder } from '@/utils/labels';
 import { recentLogRows, type LogPart } from '@/utils/logText';
 import styles from '@/components/ActionLog.module.css';
+import a11y from '@/styles/a11y.module.css';
 
 /** 表示する行の数。CPU 3体の行動と「戻した」記録を追えるようにする（本プロジェクトの決定。出典なし） */
-const VISIBLE_ENTRIES = 6;
+const VISIBLE_ROWS = 6;
 
 /** ActionLog の引数 */
 interface ActionLogProps {
@@ -28,9 +29,11 @@ function renderPart(part: LogPart, position: number): ReactNode {
   if ('card' in part) {
     const { tier, color, points } = part.card;
     return (
-      <span key={position} className={styles.card} role="group" aria-label="カード">
+      <span key={position} className={styles.card}>
         {tier}段
         <GemToken type={color} />
+        {/* 枠は見た目だけなので、読み上げには文字でカードと伝える */}
+        <span className={a11y.visuallyHidden}>カード</span>
         {points}点
       </span>
     );
@@ -44,7 +47,7 @@ function renderPart(part: LogPart, position: number): ReactNode {
  * @returns 要素
  */
 export default function ActionLog({ view }: ActionLogProps) {
-  const rows = recentLogRows(view.log, VISIBLE_ENTRIES);
+  const rows = recentLogRows(view.log, VISIBLE_ROWS);
   const order = turnOrder(view.firstPlayer, view.playerCount).map(playerName).join(' → ');
 
   return (

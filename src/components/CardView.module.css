@@ -11,6 +11,8 @@
   border-top-width: 8px;
   border-radius: var(--radius);
   text-align: left;
+  /* コストを左下に置く基準にする */
+  position: relative;
   /* カードの中身は em で指定し、表示領域の高さに合わせて一緒に縮める */
   font-size: var(--card-unit);
 }
@@ -29,56 +31,54 @@ button.card:disabled {
   outline-offset: 1px;
 }
 
+/* 表向きのカードは、中身の領域いっぱいに宝石を描くので、余白を取らない */
+.face {
+  padding: 0;
+}
+
+/* コストの列の分、大きな宝石を右に寄せる */
 .bonus {
   position: relative;
   display: flex;
-  justify-content: center;
-  padding: var(--space-2) 0 var(--space-1);
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 2px;
 }
 
-/* 中央の宝石に重ならないように、右上の角に寄せる */
+/* 大きな宝石の前面で、右上の角に寄せる */
 .bonus > .points {
   width: 2.25em;
   height: 2.25em;
   position: absolute;
-  top: calc(-1 * var(--space-2) + 2px);
-  right: calc(-1 * var(--space-2) + 1px);
+  top: 2px;
+  right: 1px;
 }
 
-/* ボーナスの宝石はカードの主役なので、コストより大きくする */
+/* ボーナスの宝石はカードの主役なので、中身の領域いっぱいに描く */
 .bonus > span {
-  --gem-size: 2.75em;
+  --gem-size: 6.5em;
 }
 
-/* コストは帯にして、ボーナスの区画と分ける。帯はカードの端まで広げる */
+/* コストは大きな宝石の前面で、左下に積む */
 .costArea {
-  display: flex;
-  flex-direction: column;
-  margin: auto calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
-  padding: var(--space-1) 1px;
-  background: var(--color-surface);
-  border-top: 2px solid var(--color-border);
-  border-radius: 0 0 var(--radius) var(--radius);
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
 }
 
-.costTitle {
-  padding-left: 3px;
-  color: var(--color-muted);
-  font-size: max(0.7em, 0.625rem);
-}
-
-/* 色の数にかかわらず横1列にする（折り返すとカードが高くなる） */
+/* 最大4色を縦1列に並べる */
 .cost {
   display: flex;
-  justify-content: space-evenly;
+  flex-direction: column;
+  gap: 1px;
 }
 
-/* 4色がカードの幅に収まり、隣と離れて見える大きさにする。数は絵の下に置く */
+/* 同じ色の大きな宝石の上でも見分けられるように、白い縁を付ける */
 .cost > span {
-  --gem-size: 1.45em;
-  flex-direction: column;
-  gap: 0;
-  line-height: 1.1;
+  --gem-size: 1.8em;
+  filter: drop-shadow(1px 0 0 var(--color-gem-text)) drop-shadow(-1px 0 0 var(--color-gem-text))
+    drop-shadow(0 1px 0 var(--color-gem-text)) drop-shadow(0 -1px 0 var(--color-gem-text));
 }
 
 .ruby {

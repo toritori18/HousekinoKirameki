@@ -178,7 +178,7 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
             </button>
             <button
               type="button"
-              aria-pressed={reserving || undefined}
+              aria-pressed={target ? undefined : reserving}
               disabled={target ? !isLegal(reserve) : !canStartReserve}
               onClick={pressReserve}
             >

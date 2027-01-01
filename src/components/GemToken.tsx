@@ -11,6 +11,8 @@ interface GemTokenProps {
   small?: boolean;
   /** 個数の前に × を付ける（必要な数を表すとき） */
   times?: boolean;
+  /** 個数を絵の中央に重ねて書く */
+  countInside?: boolean;
 }
 
 /** 頂点の座標（viewBox は 32 × 32） */
@@ -200,13 +202,28 @@ function GemArt({ type }: { type: TokenType }) {
 
 /**
  * 宝石・虹石1種類の絵と個数
- * @param props - 種類・個数・大きさと × の有無
+ * @param props - 種類・個数・大きさ・× の有無と個数の位置
  * @returns 要素
  */
-export default function GemToken({ type, count, small = false, times = false }: GemTokenProps) {
+export default function GemToken({
+  type,
+  count,
+  small = false,
+  times = false,
+  countInside = false,
+}: GemTokenProps) {
   const label = `${GEM_NAMES[type]}（${GEM_COLOR_NAMES[type]}）`;
+  const classNames = [styles.token];
+  // 指定に応じて、大きさと個数の位置を変える
+  if (small) {
+    classNames.push(styles.small);
+  }
+  if (countInside) {
+    classNames.push(styles.inside);
+  }
+
   return (
-    <span className={small ? `${styles.token} ${styles.small}` : styles.token} title={label}>
+    <span className={classNames.join(' ')} title={label}>
       <span className={`${styles.shape} ${styles[type]}`} role="img" aria-label={label}>
         <GemArt type={type} />
       </span>

@@ -122,7 +122,8 @@ interface CardClick {
 
 /**
  * カードや山札をクリックしたときに、すぐ行う手を決める。
- * 予約するカードを選んでいる最中は、場のカードと山札は予約する。
+ * 予約するカードを選んでいる最中は、場のカードと山札は予約し、予約中のカードは選択だけする
+ * （予約の途中で、取り消せない購入がその場で行われないようにする）。
  * それ以外は、虹石を使わずに買えるカードだけをすぐ買う（虹石を使うかは、ボタンで確かめてから決める）
  * @param click - クリックした対象と、そのときの状況
  * @returns すぐ行う手。選択するだけなら null
@@ -134,8 +135,8 @@ export function clickAction({
   reserving,
   isLegal,
 }: CardClick): Action | null {
-  // 予約中のカードは予約できないので、通常のクリックとして扱う
-  if (reserving && target.kind !== 'reserved') {
+  // 予約中のカードは予約できず reserveAction が null になるので、選択だけになる
+  if (reserving) {
     const reserve = reserveAction(target);
     return isLegal(reserve) ? reserve : null;
   }

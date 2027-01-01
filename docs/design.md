@@ -28,7 +28,7 @@ M1 の型・エンジンの API・CPU の interface・画面の設計。
 | `src/engine/constants.ts` | ルールの数値と画面の定数（3章） |
 | `src/engine/rng.ts` | シード付きの乱数とシャッフル（4章） |
 | `src/engine/setup.ts` | `createGame` |
-| `src/engine/actions.ts` | `legalActions`・`actionKey` |
+| `src/engine/actions.ts` | `legalActions`・`actionKey`・`getPayment` |
 | `src/engine/apply.ts` | `applyAction`（手番の終わりの処理を含む） |
 | `src/engine/view.ts` | `getPlayerView` |
 | `src/engine/result.ts` | `scoreOf`・`countTokens`・`getResult` |
@@ -39,6 +39,7 @@ M1 の型・エンジンの API・CPU の interface・画面の設計。
 | `src/components/` | 画面の部品（`*.tsx` と同名の `*.module.css`）と、画面で使うフック（`useGame.ts`） |
 | `src/utils/` | 画面の表示や操作に使う純粋な関数（名前の表示・行動の記録の文・順位の表示・宝石の選択・コストの並び・取り消しの戻り先） |
 | `src/styles/globals.css` | 全体の色・フォントなど（`src/pages/_app.tsx` で読み込む） |
+| `src/styles/a11y.module.css` | 画面に出さず読み上げだけに使う文字の指定（複数の部品で使う） |
 | `tests/` | エンジン・データ・CPU・画面で使う関数のテスト（`*.test.ts`） |
 
 ## 3. 定数（`src/engine/constants.ts`）
@@ -156,6 +157,7 @@ export interface GameState {
 | `legalActions(state): Action[]` | 手番のプレイヤーの合法手。phase が ended なら空の配列 |
 | `applyAction(state, action): GameState` | 新しい状態を返す（引数の状態は変更しない）。合法手でなければ例外を投げる |
 | `actionKey(action): string` | 手を比べるための文字列（画面で、選んだ手が合法手に含まれるかを調べるのに使う） |
+| `getPayment(player, card): TokenCounts \| null` | そのカードを買うときの支払い。支払えなければ null。`player` は見える状態のプレイヤーも渡せる（画面で、虹石を使わずに買えるかを調べるのに使う） |
 | `getPlayerView(state, playerIndex): PlayerView` | そのプレイヤーから見える状態 |
 | `scoreOf(player): number` | 点数（カード + パトロン） |
 | `bonusOf(player): GemCounts` | 色ごとのボーナス |
@@ -299,6 +301,8 @@ phase が action のときは、上から順に、当てはまった最初の手
   （ボタンは「予約するカードを選択中」になる）。
   虹石なしで買える場のカードも予約できるようにするため。
   この状態で場のカードか山札をクリックすると、その場で予約する。
+  自分の予約カードをクリックすると、この状態を終えて選択だけする
+  （予約の途中で、取り消せない購入が行われないようにするため）。
   同じボタンをもう一度押す、「選択を解除」、宝石のクリック、手の適用で、この状態を終える
 - 対局が終わったら、最後の盤面を見られるように「結果を見る」ボタンを出し、
   押すと終了画面に移る
@@ -316,8 +320,8 @@ phase が action のときは、上から順に、当てはまった最初の手
 | `StartScreen` | CPU 3体の強さ（弱い / 強い）を選んで開始する。強さの凡例と、非公式・非営利の作品である旨の注記を出す |
 | `GameScreen` | 対戦画面の全体。上に相手3人の欄、下の左に場、右に進行の記録・操作・自分の欄 |
 | `Board` | 宝石置き場（上）、パトロンの縦1列（左）、3段 × 4枚のカードと山札の残り（右） |
-| `CardView` | カード1枚。上の区画にボーナスの宝石と点数、下の区画にコスト（多い順に左から。同じ数は色の定義順。数を宝石の下に置き、色の数にかかわらず横1列）。背景はボーナスの色を薄くした色。裏向きの表示も持つ |
-| `GemToken` | 宝石・虹石1種類の絵（SVG）と個数 |
+| `CardView` | カード1枚。ボーナスの宝石をカードいっぱいに大きく描き、右上の角に点数、左下の前面にコスト（多い順に上から縦1列で下ぞろえ。同じ数は色の定義順。必要な数は宝石の絵の中央に書く。「コスト」の文字は読み上げだけに残す）。背景はボーナスの色を薄くした色。裏向きの表示も持つ |
+| `GemToken` | 宝石・虹石1種類の絵（SVG）と個数（個数は絵の中に重ねて書くこともできる） |
 | `PointsBadge` | 点数を表す金色の星のメダル |
 | `PatronPortrait` | パトロンの人物の絵（`PatronHead`・`PatronCostume`・`PatronHeadwear` を組み合わせる） |
 | `PatronRequirement` | パトロンの条件（宝石の絵と数） |

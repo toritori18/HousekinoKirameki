@@ -140,12 +140,12 @@ describe('clickAction', () => {
     expect(click(deck, rich)).toBeNull();
   });
 
-  it('虹石なしで買える予約カードは、予約するカードを選んでいる最中でもすぐ買う', () => {
+  it('虹石なしで買える予約カードはすぐ買うが、予約するカードを選んでいる最中は選択だけする', () => {
     const owner = player({ tokens: tokens({ sapphire: 3 }), reserved: [card('r')] });
     const buy = { type: 'buy', source: 'reserved', index: 0 };
 
     expect(click(reserved, owner)).toEqual(buy);
-    expect(click(reserved, owner, true)).toEqual(buy);
+    expect(click(reserved, owner, true)).toBeNull();
   });
 
   it('予約するカードを選んでいる最中は、買えるカードでも場と山札を予約する', () => {

@@ -3,6 +3,7 @@ import PointsBadge from '@/components/PointsBadge';
 import type { Card } from '@/types/game';
 import { costColors } from '@/utils/cost';
 import styles from '@/components/CardView.module.css';
+import a11y from '@/styles/a11y.module.css';
 
 /** CardView の引数 */
 interface CardViewProps {
@@ -36,7 +37,7 @@ export default function CardView({
   let content;
   // 表向き・裏向き・空の枠で中身が異なる
   if (card) {
-    classNames.push(styles[card.color]);
+    classNames.push(styles.face, styles[card.color]);
     content = (
       <>
         {/* ボタンの読み上げは中身から作られる。色名は宝石の絵の名前が伝える */}
@@ -45,10 +46,11 @@ export default function CardView({
           {card.points > 0 && <PointsBadge points={card.points} className={styles.points} />}
         </span>
         <span className={styles.costArea}>
-          <span className={styles.costTitle}>コスト</span>
+          {/* 画面には出さないが、読み上げでボーナスとコストを区別できるように残す */}
+          <span className={a11y.visuallyHidden}>コスト</span>
           <span className={styles.cost}>
             {costColors(card.cost).map((color) => (
-              <GemToken key={color} type={color} count={card.cost[color]} small times />
+              <GemToken key={color} type={color} count={card.cost[color]} countInside />
             ))}
           </span>
         </span>

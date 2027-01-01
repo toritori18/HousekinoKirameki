@@ -181,15 +181,6 @@ function describeEntries(entries: readonly LogEntryView[]): LogPart[] {
 }
 
 /**
- * 行動の記録1件を、日本語の文字と宝石の並びにする
- * @param entry - 見える状態の行動の記録
- * @returns 文字と宝石の並び
- */
-export function describeLogEntry(entry: LogEntryView): LogPart[] {
-  return describeEntries([entry]);
-}
-
-/**
  * 画面に出す行を、新しい順に作る。同じプレイヤーが続けて戻した記録は1行にまとめる。
  * 対局の記録そのものは変えない（手を打つときに記録の件数を使うため）
  * @param log - 見える状態の行動の記録（古い順）
