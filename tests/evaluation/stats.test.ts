@@ -218,3 +218,23 @@ describe('tallyRepeatedTakes', () => {
     expect(tallyRepeatedTakes([{ kinds, state: { log } }])).toEqual({ taken: 1, offered: 2 });
   });
 });
+
+describe('tallyRepeatedTakes の周の指定', () => {
+  it('指定した周の手番だけを数え、戻す手は手番に数えない', () => {
+    const kinds: readonly BotKind[] = ['heuristic', 'heuristic'];
+    const same: LogEntry['action'] = { type: 'takeSame', color: 'ruby' };
+    const log: LogEntry[] = [
+      { player: 0, action: same },
+      { player: 0, action: { type: 'discard', token: 'ruby' } },
+      { player: 1, action: same },
+      // 2周目の2手
+      { player: 0, action: { type: 'takeSame', color: 'jet' } },
+      { player: 1, action: { type: 'takeSame', color: 'jet' } },
+      // 3周目は数えない
+      { player: 0, action: { type: 'takeSame', color: 'jet' } },
+    ];
+    const games = [{ kinds, state: { log } }];
+    expect(tallyRepeatedTakes(games, 2)).toEqual({ taken: 2, offered: 3 });
+    expect(tallyRepeatedTakes(games)).toEqual({ taken: 3, offered: 4 });
+  });
+});

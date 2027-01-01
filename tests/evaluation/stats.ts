@@ -10,6 +10,9 @@ export type FinalState = Pick<
   'firstPlayer' | 'turnCount' | 'players' | 'decks' | 'patrons' | 'log'
 >;
 
+/** 序盤として分けて数える、最初の周の数（暫定値。出典なし） */
+export const OPENING_ROUNDS = 2;
+
 /** 1局の記録 */
 export interface GameRecord {
   /** 席の順の CPU の種類 */
@@ -21,6 +24,8 @@ export interface GameRecord {
    * そのうち目標がほかの席と同じだった回数（taken）
    */
   sharedTargets?: Tally;
+  /** sharedTargets のうち、最初の OPENING_ROUNDS 周の分 */
+  openingSharedTargets?: Tally;
 }
 
 /** CPU の種類ごとの1位の数 */
@@ -336,20 +341,23 @@ export function sharesBoardTarget(
  * 直前に手を選んだ、別の席の HeuristicBot と同じ宝石の取り方をした数を数える。
  * トークンを戻す手とパトロンを選ぶ手は、直前の手に数えない。直前の手も宝石を取る手のときだけ比べる
  * @param games - 対局の記録
+ * @param rounds - 数える最初の周の数（省略時は対局の全体）
  * @returns offered は宝石を取る手どうしを比べた数、taken はそのうち同じ取り方だった数
  */
 export function tallyRepeatedTakes(
-  games: readonly { kinds: readonly BotKind[]; state: Pick<FinalState, 'log'> }[]
+  games: readonly { kinds: readonly BotKind[]; state: Pick<FinalState, 'log'> }[],
+  rounds = Infinity
 ): Tally {
   const tally: Tally = { taken: 0, offered: 0 };
   /** 宝石を取る手か */
   const isTake = ({ type }: LogEntry['action']) => type === 'takeDifferent' || type === 'takeSame';
   // 対局ごとに、HeuristicBot の手を順に比べる
   for (const { kinds, state } of games) {
-    const turns = state.log.filter(
-      ({ player, action }) =>
-        kinds[player] === 'heuristic' && action.type !== 'discard' && action.type !== 'choosePatron'
-    );
+    // 1回の手番の行動は1つなので、戻す手とパトロンを除いた記録の数が手番の数になる
+    const turns = state.log
+      .filter(({ action }) => action.type !== 'discard' && action.type !== 'choosePatron')
+      .slice(0, rounds * kinds.length)
+      .filter(({ player }) => kinds[player] === 'heuristic');
     // 1つ前の手と組にして比べる
     for (let i = 1; i < turns.length; i++) {
       const { player, action } = turns[i];

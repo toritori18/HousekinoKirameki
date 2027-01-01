@@ -2,6 +2,7 @@
 import type { Bot } from '@/bots/types';
 import { WINNING_SCORE } from '@/engine/constants';
 import { bonusOf, scoreOf } from '@/engine/result';
+import type { Rng } from '@/engine/rng';
 import {
   COLORS,
   type Action,
@@ -50,6 +51,48 @@ function maxBy<T>(items: readonly T[], evaluate: (item: T) => number): T | undef
     }
   }
   return best;
+}
+
+/**
+ * その手で取れる宝石の数
+ * @param action - 手
+ * @returns 数。宝石を取る手でなければ 0
+ */
+function gemsTaken(action: Action): number {
+  // 宝石を取る手だけを数える
+  switch (action.type) {
+    case 'takeDifferent':
+      return action.colors.length;
+    case 'takeSame':
+      return 2;
+    default:
+      return 0;
+  }
+}
+
+/**
+ * 評価が最大の取り方のうち、取れる個数が最も多いものから1つを、乱数で選ぶ
+ * （CPU 同士が同じ手に重ならないようにする）
+ * @param actions - 宝石を取る手の候補
+ * @param evaluate - 評価（大きいほどよい）
+ * @param rng - 乱数
+ * @returns 手。候補が無ければ、乱数を進めずに undefined
+ */
+function randomBestTake(
+  actions: readonly Action[],
+  evaluate: (action: Action) => number,
+  rng: Rng
+): Action | undefined {
+  // 選ぶ手が無いのに乱数を進めないようにする
+  if (actions.length === 0) {
+    return undefined;
+  }
+  const maxValue = Math.max(...actions.map(evaluate));
+  const best = actions.filter((action) => evaluate(action) === maxValue);
+  // 評価が同じなら、少なく取る手は損なので外す（takeMost は評価が個数なので、ここでは何も外れない）
+  const maxGems = Math.max(...best.map(gemsTaken));
+  const largest = best.filter((action) => gemsTaken(action) === maxGems);
+  return largest[rng.int(largest.length)];
 }
 
 /**
@@ -297,9 +340,15 @@ function earlyReserve(view: PlayerView, legal: Action[]): Action | undefined {
  * @param view - 見える状態
  * @param legal - 合法手
  * @param target - 目標のカード
+ * @param rng - 乱数（足りない色の数と取れる個数が同じ取り方から選ぶ）
  * @returns 手。足りない色を取れなければ undefined
  */
-function takeForTarget(view: PlayerView, legal: Action[], target: Card): Action | undefined {
+function takeForTarget(
+  view: PlayerView,
+  legal: Action[],
+  target: Card,
+  rng: Rng
+): Action | undefined {
   const missing = missingGems(view.players[view.me], target);
   const missingColors = COLORS.filter((color) => missing[color] > 0);
   // 足りないのが1色で2個以上なら、同じ色を2つ取るのが早い
@@ -324,9 +373,10 @@ function takeForTarget(view: PlayerView, legal: Action[], target: Card): Action 
         return 0;
     }
   };
-  return maxBy(
+  return randomBestTake(
     legal.filter((action) => useful(action) > 0),
-    useful
+    useful,
+    rng
   );
 }
 
@@ -347,24 +397,14 @@ function reserveTarget(view: PlayerView, legal: Action[], target: Card): Action 
 /**
  * 7. 宝石をいちばん多く取れる手を選ぶ
  * @param legal - 合法手
+ * @param rng - 乱数（同じ数の取り方から選ぶ）
  * @returns 手。宝石を取る手が無ければ undefined
  */
-function takeMost(legal: Action[]): Action | undefined {
-  /** その手で取れる宝石の数 */
-  const count = (action: Action): number => {
-    // 宝石を取る手だけを数える
-    switch (action.type) {
-      case 'takeDifferent':
-        return action.colors.length;
-      case 'takeSame':
-        return 2;
-      default:
-        return 0;
-    }
-  };
-  return maxBy(
-    legal.filter((action) => count(action) > 0),
-    count
+function takeMost(legal: Action[], rng: Rng): Action | undefined {
+  return randomBestTake(
+    legal.filter((action) => gemsTaken(action) > 0),
+    gemsTaken,
+    rng
   );
 }
 
@@ -422,9 +462,10 @@ function choosePatron(view: PlayerView, legal: Action[]): Action {
  * 手番の行動を、判断の順に選ぶ
  * @param view - 見える状態
  * @param legal - 合法手
+ * @param rng - 乱数
  * @returns 手
  */
-function chooseTurnAction(view: PlayerView, legal: Action[]): Action {
+function chooseTurnAction(view: PlayerView, legal: Action[], rng: Rng): Action {
   const buyOrReserve =
     winningBuy(view, legal) ??
     blockingReserve(view, legal) ??
@@ -436,14 +477,14 @@ function chooseTurnAction(view: PlayerView, legal: Action[]): Action {
   }
   const target = findTarget(view);
   const forTarget =
-    target && (takeForTarget(view, legal, target) ?? reserveTarget(view, legal, target));
-  return forTarget ?? takeMost(legal) ?? legal[0];
+    target && (takeForTarget(view, legal, target, rng) ?? reserveTarget(view, legal, target));
+  return forTarget ?? takeMost(legal, rng) ?? legal[0];
 }
 
-/** ルールベースの CPU。乱数は使わない */
+/** ルールベースの CPU。乱数は、同じ評価の宝石の取り方から1つ選ぶときだけ使う */
 export const heuristicBot: Bot = {
   name: 'heuristic',
-  chooseAction: (view, legal) => {
+  chooseAction: (view, legal, rng) => {
     // 段階ごとに選び方が異なる
     switch (view.phase) {
       case 'discard':
@@ -451,7 +492,7 @@ export const heuristicBot: Bot = {
       case 'choosePatron':
         return choosePatron(view, legal);
       default:
-        return chooseTurnAction(view, legal);
+        return chooseTurnAction(view, legal, rng);
     }
   },
 };

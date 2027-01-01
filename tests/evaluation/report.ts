@@ -11,6 +11,7 @@ import {
   tallyPatrons,
   tallyRepeatedTakes,
   winRateByTurnOrder,
+  OPENING_ROUNDS,
   type GameRecord,
   type Tally,
 } from '@tests/evaluation/stats';
@@ -236,18 +237,28 @@ function actionTable(games: readonly GameRecord[]): string {
  * @returns 表
  */
 function overlapTable(games: readonly GameRecord[]): string {
-  const targets = games.reduce(
-    (sum, { sharedTargets }) => ({
-      taken: sum.taken + (sharedTargets?.taken ?? 0),
-      offered: sum.offered + (sharedTargets?.offered ?? 0),
-    }),
-    { taken: 0, offered: 0 }
-  );
+  /** 対局ごとの数を足し合わせる */
+  const total = (tallyOf: (game: GameRecord) => Tally | undefined): Tally =>
+    games.reduce(
+      (sum, game) => ({
+        taken: sum.taken + (tallyOf(game)?.taken ?? 0),
+        offered: sum.offered + (tallyOf(game)?.offered ?? 0),
+      }),
+      { taken: 0, offered: 0 }
+    );
+  const targets = total((game) => game.sharedTargets);
+  const openingTargets = total((game) => game.openingSharedTargets);
+  const opening = `最初の${OPENING_ROUNDS}周`;
   return table(
     ['項目', '割合', '該当', '対象'],
     [
       ['ほかの HeuristicBot と同じ場のカードを目標にした', ...tallyCells(targets)],
       ['直前の HeuristicBot と同じ宝石の取り方をした', ...tallyCells(tallyRepeatedTakes(games))],
+      [`${opening}: 同じ場のカードを目標にした`, ...tallyCells(openingTargets)],
+      [
+        `${opening}: 直前と同じ宝石の取り方をした`,
+        ...tallyCells(tallyRepeatedTakes(games, OPENING_ROUNDS)),
+      ],
     ]
   );
 }
@@ -293,7 +304,7 @@ export function renderReport({
     '## 7. 予約・パス・トークンを戻した回数（1席の1局あたりの平均）',
     actionTable(games),
     '## 8. HeuristicBot 同士の重なり',
-    '目標は、HeuristicBot が場のカードを目標にして行動を選ぶ時点ごとに、ほかの HeuristicBot の席がそれぞれの視点で選ぶものと比べる（目標が予約カードの手番は除く）。宝石の取り方は、直前に行動した別の席の HeuristicBot の手も宝石を取る手だった場合に、その手と比べる。',
+    '目標は、HeuristicBot が場のカードを目標にして行動を選ぶ時点ごとに、ほかの HeuristicBot の席がそれぞれの視点で選ぶものと比べる（目標が予約カードの手番は除く）。宝石の取り方は、直前に行動した別の席の HeuristicBot の手も宝石を取る手だった場合に、その手と比べる。最初の2周は、各プレイヤーの最初の2手番。',
     overlapTable(games),
   ].join('\n\n')}\n`;
 }

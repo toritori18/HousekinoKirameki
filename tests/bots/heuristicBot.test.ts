@@ -1,5 +1,6 @@
+import { spreadSeed } from '@tests/bots/seeds';
 import { bonusCards, card, gems, makeState, patron, player, tokens } from '@tests/engine/helpers';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { heuristicBot } from '@/bots';
 import { findTarget } from '@/bots/heuristicBot';
 import { createRng, getPlayerView, legalActions } from '@/engine';
@@ -310,5 +311,79 @@ describe('HeuristicBot の早めの予約', () => {
       board: board({ ...prize, cost: gems({ emerald: 4 }) }),
     });
     expect(choose(state)).toEqual({ type: 'takeSame', color: 'emerald' });
+  });
+});
+
+describe('HeuristicBot の同じ評価の取り方', () => {
+  /**
+   * シードごとに選ぶ手を集める
+   * @param state - 状態
+   * @returns 10個のシードで選んだ手（JSON）
+   */
+  function choices(state: GameState): string[] {
+    const view = getPlayerView(state, state.currentPlayer);
+    return Array.from({ length: 10 }, (_, i) =>
+      JSON.stringify(heuristicBot.chooseAction(view, legalActions(state), createRng(spreadSeed(i))))
+    );
+  }
+
+  /** 目標に向けた取り方が複数ある状態と、目標の色が無く最も多く取る手が複数ある状態 */
+  const cases = [
+    {
+      name: '目標に向けた取り方',
+      state: makeState({ board: board(card('goal', { cost: gems({ emerald: 1 }) })) }),
+    },
+    {
+      name: '最も多く取る手',
+      state: makeState({
+        players: [player({ reserved: fullReserved }), player()],
+        board: board(card('goal', { cost: gems({ emerald: 2 }) })),
+        supply: tokens({ ruby: 1, sapphire: 1, amethyst: 1, jet: 1 }),
+      }),
+    },
+  ];
+
+  it.each(cases)('$name は、シードで変わり、同じシードなら同じ', ({ state }) => {
+    const first = choices(state);
+    expect(new Set(first).size).toBeGreaterThan(1);
+    expect(choices(state)).toEqual(first);
+  });
+
+  it('足りない色の数が同じなら、取れる個数が多い手を選ぶ', () => {
+    // takeSame の翠玉も足りない色を1つ含むが、2個しか取れない
+    const state = makeState({ board: board(card('goal', { cost: gems({ emerald: 1 }) })) });
+    for (const choice of choices(state)) {
+      const action = JSON.parse(choice) as Action;
+      expect(action.type === 'takeDifferent' && action.colors.includes('emerald')).toBe(true);
+      expect(action.type === 'takeDifferent' && action.colors).toHaveLength(3);
+    }
+  });
+});
+
+describe('HeuristicBot の乱数', () => {
+  /** 翠玉が2個要るカードだけを買える可能性がある場 */
+  const goal = board(card('goal', { cost: gems({ emerald: 2 }) }));
+
+  it.each([
+    {
+      name: '宝石を取る手が1つも無い',
+      state: makeState({
+        players: [player({ reserved: fullReserved }), player()],
+        board: goal,
+        supply: tokens(),
+      }),
+    },
+    {
+      name: '足りない色を取れず、目標を予約する',
+      state: makeState({
+        board: goal,
+        supply: tokens({ ruby: 4, sapphire: 4, amethyst: 4, rainbow: 5 }),
+      }),
+    },
+  ])('$name ときは、乱数を進めない', ({ state }) => {
+    const rng = { next: vi.fn(() => 0), int: vi.fn(() => 0) };
+    heuristicBot.chooseAction(getPlayerView(state, state.currentPlayer), legalActions(state), rng);
+    expect(rng.next).not.toHaveBeenCalled();
+    expect(rng.int).not.toHaveBeenCalled();
   });
 });
