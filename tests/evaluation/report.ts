@@ -9,6 +9,7 @@ import {
   summarizeRounds,
   tallyCards,
   tallyPatrons,
+  tallyRepeatedTakes,
   winRateByTurnOrder,
   type GameRecord,
   type Tally,
@@ -230,6 +231,28 @@ function actionTable(games: readonly GameRecord[]): string {
 }
 
 /**
+ * HeuristicBot 同士の動きの重なりの表
+ * @param games - 対局の記録
+ * @returns 表
+ */
+function overlapTable(games: readonly GameRecord[]): string {
+  const targets = games.reduce(
+    (sum, { sharedTargets }) => ({
+      taken: sum.taken + (sharedTargets?.taken ?? 0),
+      offered: sum.offered + (sharedTargets?.offered ?? 0),
+    }),
+    { taken: 0, offered: 0 }
+  );
+  return table(
+    ['項目', '割合', '該当', '対象'],
+    [
+      ['ほかの HeuristicBot と同じ場のカードを目標にした', ...tallyCells(targets)],
+      ['直前の HeuristicBot と同じ宝石の取り方をした', ...tallyCells(tallyRepeatedTakes(games))],
+    ]
+  );
+}
+
+/**
  * 1つの編成の結果を Markdown にする
  * @param evaluation - 条件と結果
  * @returns Markdown の全文
@@ -269,5 +292,8 @@ export function renderReport({
     patronTable(games),
     '## 7. 予約・パス・トークンを戻した回数（1席の1局あたりの平均）',
     actionTable(games),
+    '## 8. HeuristicBot 同士の重なり',
+    '目標は、HeuristicBot が場のカードを目標にして行動を選ぶ時点ごとに、ほかの HeuristicBot の席がそれぞれの視点で選ぶものと比べる（目標が予約カードの手番は除く）。宝石の取り方は、直前に行動した別の席の HeuristicBot の手も宝石を取る手だった場合に、その手と比べる。',
+    overlapTable(games),
   ].join('\n\n')}\n`;
 }

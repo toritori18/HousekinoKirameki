@@ -1,13 +1,16 @@
+import * as helpers from '@tests/engine/helpers';
 import {
   averageActions,
   breakdownPoints,
   countFirstPlaces,
   groupTallies,
   shapeKeyOf,
+  sharesBoardTarget,
   standardError,
   summarizeRounds,
   tallyCards,
   tallyPatrons,
+  tallyRepeatedTakes,
   winRateByTurnOrder,
 } from '@tests/evaluation/stats';
 import { describe, expect, it } from 'vitest';
@@ -170,5 +173,48 @@ describe('averageActions', () => {
       pass: 0.5,
       discard: 1,
     });
+  });
+});
+
+describe('sharesBoardTarget', () => {
+  const goal = helpers.card('goal', { points: 3, cost: helpers.gems({ emerald: 2 }) });
+  const other = helpers.card('other', { points: 3, cost: helpers.gems({ jet: 2 }) });
+  const board = [[goal, other], [], []];
+
+  it('ほかの席が同じ場のカードを目標にしていれば true', () => {
+    expect(sharesBoardTarget(helpers.makeState({ board }), 0, [1])).toBe(true);
+  });
+
+  it('ほかの席の目標が違えば false', () => {
+    // 席 1 は黒玉を持っているので、other を目標にする
+    const players = [helpers.player(), helpers.player({ tokens: helpers.tokens({ jet: 1 }) })];
+    expect(sharesBoardTarget(helpers.makeState({ board, players }), 0, [1])).toBe(false);
+  });
+
+  it('自分の予約カードが目標なら、数える対象にしないので null', () => {
+    const players = [
+      helpers.player({ reserved: [{ ...goal, id: 'mine', points: 5 }] }),
+      helpers.player(),
+    ];
+    expect(sharesBoardTarget(helpers.makeState({ board, players }), 0, [1])).toBeNull();
+  });
+});
+
+describe('tallyRepeatedTakes', () => {
+  it('直前の別の席の HeuristicBot と同じ宝石の取り方を数える', () => {
+    const kinds: readonly BotKind[] = ['heuristic', 'heuristic', 'random'];
+    const same: LogEntry['action'] = { type: 'takeSame', color: 'ruby' };
+    const log: LogEntry[] = [
+      { player: 0, action: same },
+      // RandomBot の手と、トークンを戻す手は飛ばして比べる
+      { player: 2, action: { type: 'takeSame', color: 'jet' } },
+      { player: 0, action: { type: 'discard', token: 'ruby' } },
+      { player: 1, action: same },
+      { player: 0, action: { type: 'takeSame', color: 'jet' } },
+      { player: 1, action: { type: 'pass' } },
+      // 直前が宝石を取る手でないので、比べる対象にしない
+      { player: 0, action: same },
+    ];
+    expect(tallyRepeatedTakes([{ kinds, state: { log } }])).toEqual({ taken: 1, offered: 2 });
   });
 });

@@ -1,6 +1,7 @@
 import { bonusCards, card, gems, makeState, patron, player, tokens } from '@tests/engine/helpers';
 import { describe, expect, it } from 'vitest';
 import { heuristicBot } from '@/bots';
+import { findTarget } from '@/bots/heuristicBot';
 import { createRng, getPlayerView, legalActions } from '@/engine';
 import type { Action, Card, GameState, Tier } from '@/types/game';
 
@@ -187,5 +188,127 @@ describe('HeuristicBot の判断', () => {
       type: 'choosePatron',
       patronId: 'pb',
     });
+  });
+});
+
+/**
+ * 手番のプレイヤーの目標のカードの ID を返す
+ * @param state - 状態
+ * @returns 目標のカードの ID
+ */
+function targetId(state: GameState): string | undefined {
+  return findTarget(getPlayerView(state, state.currentPlayer))?.id;
+}
+
+describe('HeuristicBot の目標と競争', () => {
+  /** 競争が無ければ目標になる、翠玉が要る2点のカード */
+  const hot = card('hot', { points: 2, cost: gems({ emerald: 2 }) });
+  /** 次に目標になる、黒玉が要る1点のカード */
+  const calm = card('calm', { points: 1, cost: gems({ jet: 2 }) });
+  /** 翠玉を持っていて、hot を買える相手 */
+  const rival = player({ tokens: tokens({ emerald: 2 }) });
+
+  it('相手が先に買えるカードを目標から外す', () => {
+    expect(targetId(makeState({ board: board(hot, calm) }))).toBe('hot');
+    const state = makeState({ players: [player(), rival], board: board(hot, calm) });
+    expect(targetId(state)).toBe('calm');
+    expect(choose(state)).toEqual({ type: 'takeSame', color: 'jet' });
+  });
+
+  it('最後の周で手番の来ない相手は、競争に数えない', () => {
+    const state = makeState({
+      players: [player(), rival],
+      board: board(hot, calm),
+      firstPlayer: 1,
+      finalRound: true,
+    });
+    expect(targetId(state)).toBe('hot');
+  });
+
+  it('自分の予約カードは、相手が買える持ち物でも評価を下げない', () => {
+    const state = makeState({
+      players: [player({ reserved: [hot] }), rival],
+      board: board(calm),
+    });
+    expect(targetId(state)).toBe('hot');
+  });
+
+  it('どのカードも相手が買えるときでも、目標を決める', () => {
+    const rich = player({ tokens: tokens({ emerald: 7, amethyst: 7, jet: 7 }) });
+    const state = makeState({ players: [player(), rich], board: board(hot, calm) });
+    expect(targetId(state)).toBe('hot');
+  });
+
+  it('置き場に無い色が要るカードを避ける', () => {
+    const emerald = card('emerald', { points: 1, cost: gems({ emerald: 2 }) });
+    const state = makeState({
+      board: board(emerald, calm),
+      supply: tokens({ ruby: 4, sapphire: 4, amethyst: 4, jet: 4, rainbow: 5 }),
+    });
+    expect(targetId(state)).toBe('calm');
+  });
+
+  it('まかなえない数からは、置き場ではなく自分の持っている虹石を引く', () => {
+    const emerald = card('emerald', { points: 1, cost: gems({ emerald: 2 }) });
+    /** 虹石を1個持ち、置き場に翠玉が無い状態で、黒玉が要る2点のカードと比べる */
+    const withJet = (jet: number) =>
+      makeState({
+        players: [player({ tokens: tokens({ rainbow: 1 }) }), player()],
+        board: board(emerald, card('jet', { points: 2, cost: gems({ jet }) })),
+        supply: tokens({ ruby: 4, sapphire: 4, amethyst: 4, jet: 7, rainbow: 4 }),
+      });
+    // 置き場の虹石を引くと、emerald が目標になってしまう
+    expect(targetId(withJet(4))).toBe('jet');
+    // 虹石をまったく引かないと、jet が目標になってしまう
+    expect(targetId(withJet(6))).toBe('emerald');
+  });
+});
+
+describe('HeuristicBot の早めの予約', () => {
+  /** 価値の高いカード。翠玉を1個持っていれば、あと2個で買える */
+  const prize = card('prize', { points: 3, cost: gems({ emerald: 3 }) });
+  const me = player({ tokens: tokens({ emerald: 1 }) });
+  const rival = player({ tokens: tokens({ emerald: 3 }) });
+
+  it('価値の高い目標が相手に取られそうなら、宝石を取る前に予約する', () => {
+    const state = makeState({ players: [me, rival], board: board(prize) });
+    expect(choose(state)).toEqual({ type: 'reserveBoard', tier: 1, slot: 0 });
+  });
+
+  it('相手が買えるカードでも、0.5 を掛けない評価で最大なら早めに予約する', () => {
+    // prize は 0.5 を掛けると calm より低くなるので、目標は calm になる
+    const calm = card('calm', { points: 1, cost: gems({ jet: 1 }) });
+    const state = makeState({ players: [me, rival], board: board(prize, calm) });
+    expect(targetId(state)).toBe('calm');
+    expect(choose(state)).toEqual({ type: 'reserveBoard', tier: 1, slot: 0 });
+  });
+
+  it('相手が買えなければ予約せず、宝石を取る', () => {
+    const state = makeState({ players: [me, player()], board: board(prize) });
+    expect(choose(state)).toEqual({ type: 'takeSame', color: 'emerald' });
+  });
+
+  it('自分の予約が3枚なら予約しない', () => {
+    const state = makeState({
+      players: [{ ...me, reserved: fullReserved }, rival],
+      board: board(prize),
+    });
+    expect(choose(state)).toEqual({ type: 'takeSame', color: 'emerald' });
+  });
+
+  it('点数が低いカードは予約しない', () => {
+    const state = makeState({
+      players: [me, rival],
+      board: board({ ...prize, points: 2 }),
+    });
+    expect(choose(state)).toEqual({ type: 'takeSame', color: 'emerald' });
+  });
+
+  it('自分がまだ遠いカードは予約しない', () => {
+    const state = makeState({
+      players: [player(), player({ tokens: tokens({ emerald: 4 }) })],
+      board: board({ ...prize, cost: gems({ emerald: 4 }) }),
+    });
+    expect(choose(state)).toEqual({ type: 'takeSame', color: 'emerald' });
   });
 });

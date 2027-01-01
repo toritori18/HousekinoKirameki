@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { spreadSeed } from '@tests/bots/seeds';
 import { renderReport } from '@tests/evaluation/report';
-import type { GameRecord } from '@tests/evaluation/stats';
+import { sharesBoardTarget, type GameRecord, type Tally } from '@tests/evaluation/stats';
 import { describe, expect, it } from 'vitest';
 import { createBot, simulateGame, type BotKind } from '@/bots';
 
@@ -33,16 +33,35 @@ export function describeEvaluation(heuristicCount: number): void {
             const shifted = (seat + PLAYER_COUNT - (i % PLAYER_COUNT)) % PLAYER_COUNT;
             return shifted < heuristicCount ? 'heuristic' : 'random';
           });
+          const heuristicSeats = kinds.flatMap((kind, seat) =>
+            kind === 'heuristic' ? [seat] : []
+          );
+          const sharedTargets: Tally = { taken: 0, offered: 0 };
           const { state, result, truncated } = simulateGame({
             bots: kinds.map(createBot),
             seed: spreadSeed(i),
             maxTurns: MAX_TURNS,
+            onAction: (current) => {
+              const seat = current.currentPlayer;
+              const others = heuristicSeats.filter((other) => other !== seat);
+              // 比べる相手がいる HeuristicBot の、行動を選ぶ時点だけを数える
+              if (current.phase !== 'action' || kinds[seat] !== 'heuristic' || !others.length) {
+                return;
+              }
+              const shared = sharesBoardTarget(current, seat, others);
+              // 目標が自分の予約カードの手番は数えない
+              if (shared === null) {
+                return;
+              }
+              sharedTargets.offered += 1;
+              sharedTargets.taken += shared ? 1 : 0;
+            },
           });
           // 打ち切った対局は、数だけ記録して集計から除く
           if (truncated) {
             truncatedCount++;
           } else {
-            games.push({ kinds, state, result });
+            games.push({ kinds, state, result, sharedTargets });
           }
         }
 

@@ -1,6 +1,8 @@
 // CPU 同士の対局の結果を集計する純粋な関数
 import type { BotKind } from '@/bots';
-import type { Card, GameState, Ranking, Tier } from '@/types/game';
+import { findTarget } from '@/bots/heuristicBot';
+import { getPlayerView } from '@/engine/view';
+import type { Card, GameState, LogEntry, Ranking, Tier } from '@/types/game';
 
 /** 集計に使う、1局の終局の状態の項目 */
 export type FinalState = Pick<
@@ -14,6 +16,11 @@ export interface GameRecord {
   kinds: readonly BotKind[];
   state: FinalState;
   result: readonly Ranking[];
+  /**
+   * HeuristicBot が場のカードを目標にして行動を選んだ回数（offered）と、
+   * そのうち目標がほかの席と同じだった回数（taken）
+   */
+  sharedTargets?: Tally;
 }
 
 /** CPU の種類ごとの1位の数 */
@@ -301,4 +308,60 @@ export function averageActions(
     }
   }
   return totals;
+}
+
+/**
+ * その席の目標のカードが場にあり、ほかの席が自分の視点で選ぶ目標と同じか
+ * @param state - 手を選ぶ時点の状態
+ * @param seat - 手を選ぶ席
+ * @param others - 比べる席（HeuristicBot のほかの席）
+ * @returns 1つ以上の席と同じなら true、どの席とも違えば false。その席の目標が場のカードでなければ null
+ */
+export function sharesBoardTarget(
+  state: GameState,
+  seat: number,
+  others: readonly number[]
+): boolean | null {
+  /** その席が目標にするカードの ID */
+  const targetId = (player: number) => findTarget(getPlayerView(state, player))?.id;
+  const id = targetId(seat);
+  // 予約したカードは本人にしか見えず、重なりようが無いので、数える対象にしない
+  if (!state.board.flat().some((card) => card !== null && card.id === id)) {
+    return null;
+  }
+  return others.some((other) => targetId(other) === id);
+}
+
+/**
+ * 直前に手を選んだ、別の席の HeuristicBot と同じ宝石の取り方をした数を数える。
+ * トークンを戻す手とパトロンを選ぶ手は、直前の手に数えない。直前の手も宝石を取る手のときだけ比べる
+ * @param games - 対局の記録
+ * @returns offered は宝石を取る手どうしを比べた数、taken はそのうち同じ取り方だった数
+ */
+export function tallyRepeatedTakes(
+  games: readonly { kinds: readonly BotKind[]; state: Pick<FinalState, 'log'> }[]
+): Tally {
+  const tally: Tally = { taken: 0, offered: 0 };
+  /** 宝石を取る手か */
+  const isTake = ({ type }: LogEntry['action']) => type === 'takeDifferent' || type === 'takeSame';
+  // 対局ごとに、HeuristicBot の手を順に比べる
+  for (const { kinds, state } of games) {
+    const turns = state.log.filter(
+      ({ player, action }) =>
+        kinds[player] === 'heuristic' && action.type !== 'discard' && action.type !== 'choosePatron'
+    );
+    // 1つ前の手と組にして比べる
+    for (let i = 1; i < turns.length; i++) {
+      const { player, action } = turns[i];
+      const previous = turns[i - 1];
+      // 取り方どうしだけを比べる。自分の手どうしは比べない（HeuristicBot が1体の編成）
+      if (!isTake(action) || !isTake(previous.action) || previous.player === player) {
+        continue;
+      }
+      tally.offered += 1;
+      // 取り方の色の並びは合法手で決まっているので、手をそのまま比べられる
+      tally.taken += JSON.stringify(previous.action) === JSON.stringify(action) ? 1 : 0;
+    }
+  }
+  return tally;
 }
