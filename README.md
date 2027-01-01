@@ -59,6 +59,7 @@ HousekinoKirameki/
 ├── .gitattributes          # 改行コードの正規化設定
 ├── .gitignore
 ├── .env.example            # 環境変数のサンプル
+├── vitest.eval.config.mjs  # 評価用 Vitest 設定（`npm run evaluate` で使用）
 ├── .github/
 │   └── workflows/ci.yml    # CI（/check と同じ処理を実行）
 ├── .claude/
@@ -99,6 +100,7 @@ HousekinoKirameki/
 │   ├── bots/              # CPU のテスト
 │   ├── data/              # カード・パトロンのテスト
 │   ├── engine/            # ゲームエンジンのテスト
+│   ├── evaluation/        # CPU 同士の対局評価
 │   └── utils/             # 画面の表示用の関数のテスト
 ├── stacks/                 # 言語・フレームワークごとのプロファイル
 │   └── nextjs-ts/
@@ -115,6 +117,7 @@ HousekinoKirameki/
     ├── handoff.md          # 作業の引き継ぎメモ
     ├── requirements.md     # M1 の要件定義
     ├── design.md           # M1 の設計
+    ├── evaluation.md       # M1 の評価レポート
     ├── rules.md            # ゲームのルール
     └── direction-proposal.md # ゲームの方向性（宝石のきらめき）
 ```
@@ -230,6 +233,7 @@ Claude Code が特定のタスクを委譲するサブエージェントの一�
 
 - [M1 の要件定義](docs/requirements.md)
 - [M1 の設計](docs/design.md)
+- [M1 の評価レポート](docs/evaluation.md)
 - [ゲームのルール](docs/rules.md)
 - [ゲームの方向性（宝石のきらめき）](docs/direction-proposal.md)
 

@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "evaluate": "vitest run --config vitest.eval.config.mjs"
   },
   "dependencies": {
     "next": "^16.5.3",

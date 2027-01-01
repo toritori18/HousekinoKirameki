@@ -340,6 +340,15 @@ phase が action のときは、上から順に、当てはまった最初の手
 | データ | `tests/data/*.test.ts` | requirements.md の 4章の条件 |
 | CPU | `tests/bots/*.test.ts` | 2〜4人の RandomBot 同士が例外なく終わる、同じシードで同じ手、1手 100ms 未満、受け入れ基準（4人戦で HeuristicBot が 200局中 180局以上1位。席の順番はシードごとに入れ替える。シードは 32ビット全体に散らす。手番の上限で打ち切った局は1位に数えない） |
 
+### CPU 同士の対局による評価
+
+- `npm run evaluate` で、HeuristicBot が1〜4体の4通りを各1000局行い、
+  勝率・手番順・カードの購入率などを `logs/evaluation-*.md` に書き出す
+- コードは `tests/evaluation/`、設定は `vitest.eval.config.mjs`。
+  `*.eval.ts` だけを対象にし、`npm run test` と `/check` には含めない
+- 勝率の合否は判定しない。
+  結果のまとめは [evaluation.md](evaluation.md) を参照する
+
 ## 10. 実装の順番
 
 1. エンジン（仮のカードデータで動かす）
