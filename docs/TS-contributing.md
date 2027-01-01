@@ -39,6 +39,7 @@
 | `src/components/` | 再利用可能なUIコンポーネントと、それが使うカスタムフック（`useXxx.ts`） |
 | `src/engine/` | ゲームエンジン（UI に依存しない純粋な TypeScript。React・DOM を import しない） |
 | `src/bots/` | CPU（`Bot` interface とその実装） |
+| `src/server/` | サーバー専用のコード（`src/pages/api/` からだけ読み込む。ブラウザに配る束に入れない） |
 | `src/types/` | 型定義（`named export` で公開） |
 | `src/utils/` | ユーティリティ関数 |
 | `src/data/` | 静的データ（JSON等） |

@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { BOT_SEED_MASK, createBot } from '@/bots';
+import { chooseJevMove } from '@/bots/jevClient';
+import { jevPreferenceOf } from '@/bots/jevTypes';
+import { nextFallbackSeats } from '@/utils/fallback';
 import {
   CPU_DELAY_MS,
   GAME_PLAYER_COUNT,
@@ -60,6 +63,8 @@ interface Game {
   canUndo: boolean;
   /** 宝石を取る前に戻る */
   undo: () => void;
+  /** jev への直近の問い合わせが失敗して、HeuristicBot の手で代わりに打った CPU の席 */
+  fallbackSeats: readonly number[];
 }
 
 /**
@@ -75,20 +80,44 @@ export function useGame({ botKinds, seed }: GameConfig): Game {
   const state = session.game;
   // 対局の間、同じ乱数列を使い続ける
   const [rng] = useState(() => createRng(seed ^ BOT_SEED_MASK));
+  const [fallbackSeats, setFallbackSeats] = useState<readonly number[]>([]);
 
   useEffect(() => {
     // 対局の終了後と人間の手番では、CPU は動かない
     if (state.phase === 'ended' || state.currentPlayer === HUMAN_SEAT) {
       return;
     }
+    const seat = state.currentPlayer;
+    const kind = botKinds[seat - 1];
+    // jev は応答を待つ。局面が変わるか画面を離れたら中断し、古い応答は捨てる
+    if (kind === 'jev') {
+      const controller = new AbortController();
+      const play = async () => {
+        const move = await chooseJevMove({
+          view: getPlayerView(state, seat),
+          legal: legalActions(state),
+          rng,
+          preference: jevPreferenceOf(seat),
+          signal: controller.signal,
+          delayMs: CPU_DELAY_MS,
+        });
+        // 中断された
+        if (!move) {
+          return;
+        }
+        setFallbackSeats((seats) => nextFallbackSeats(seats, seat, move.jev));
+        dispatch({ type: 'move', step: state.log.length, action: move.action });
+      };
+      void play();
+      return () => controller.abort();
+    }
     // 乱数を進めるのはタイマーの中だけにする（effect や reducer が2回走っても乱数列がずれない）
     const timer = setTimeout(() => {
-      const bot = createBot(botKinds[state.currentPlayer - 1]);
-      const view = getPlayerView(state, state.currentPlayer);
+      const view = getPlayerView(state, seat);
       dispatch({
         type: 'move',
         step: state.log.length,
-        action: bot.chooseAction(view, legalActions(state), rng),
+        action: createBot(kind).chooseAction(view, legalActions(state), rng),
       });
     }, CPU_DELAY_MS);
     return () => clearTimeout(timer);
@@ -107,5 +136,6 @@ export function useGame({ botKinds, seed }: GameConfig): Game {
     act: (action: Action) => dispatch({ type: 'move', step: state.log.length, action }),
     canUndo: session.undoPoint !== null,
     undo: () => dispatch({ type: 'undo' }),
+    fallbackSeats,
   };
 }

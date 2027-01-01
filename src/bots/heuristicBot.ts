@@ -21,7 +21,7 @@ const TARGET_PATRON_WEIGHT = 0.5;
 const BASE_VALUE = 1;
 const TARGET_BASE_VALUE = 0.5;
 /** 相手がいまの持ち物で買える（先に買われそうな）場のカードの、目標の評価に掛ける値（独自の値。出典なし） */
-const RIVAL_FACTOR = 0.5;
+export const RIVAL_FACTOR = 0.5;
 /** 置き場の残りでまかなえない宝石1個を、目標の評価の分母に足す重み（独自の値。出典なし） */
 const BLOCKED_GEM_WEIGHT = 1;
 /** 早めに予約するカードの、点数の下限（独自の値。出典なし） */
@@ -30,7 +30,7 @@ const EARLY_RESERVE_MIN_POINTS = 3;
 const EARLY_RESERVE_MAX_SHORTFALL = 3;
 
 /** 買う手 */
-type BuyAction = Extract<Action, { type: 'buy' }>;
+export type BuyAction = Extract<Action, { type: 'buy' }>;
 
 /**
  * 評価が最大の要素を返す。同じ評価なら並びが先のもの
@@ -38,7 +38,7 @@ type BuyAction = Extract<Action, { type: 'buy' }>;
  * @param evaluate - 評価（大きいほどよい）。-Infinity より大きい値を返すこと（それ以下の要素は選ばれない）
  * @returns 最大の要素。候補が無ければ undefined
  */
-function maxBy<T>(items: readonly T[], evaluate: (item: T) => number): T | undefined {
+export function maxBy<T>(items: readonly T[], evaluate: (item: T) => number): T | undefined {
   let best: T | undefined;
   let bestValue = -Infinity;
   // 厳密に大きいときだけ入れ替えて、同じ評価では先のものを残す
@@ -101,7 +101,7 @@ function randomBestTake(
  * @param card - カード
  * @returns 色ごとの足りない数
  */
-function missingGems(player: PlayerViewPlayer, card: Card): GemCounts {
+export function missingGems(player: PlayerViewPlayer, card: Card): GemCounts {
   const bonus = bonusOf(player);
   const missing: GemCounts = { ruby: 0, sapphire: 0, emerald: 0, amethyst: 0, jet: 0 };
   // ボーナスと持っている宝石を引いた残りが足りない分
@@ -117,7 +117,7 @@ function missingGems(player: PlayerViewPlayer, card: Card): GemCounts {
  * @param card - カード
  * @returns 不足数
  */
-function shortfall(player: PlayerViewPlayer, card: Card): number {
+export function shortfall(player: PlayerViewPlayer, card: Card): number {
   const missing = missingGems(player, card);
   const total = COLORS.reduce((sum, color) => sum + missing[color], 0);
   return Math.max(0, total - player.tokens.rainbow);
@@ -130,7 +130,7 @@ function shortfall(player: PlayerViewPlayer, card: Card): number {
  * @param card - 買うカード
  * @returns 点数
  */
-function scoreAfterBuy(view: PlayerView, player: PlayerViewPlayer, card: Card): number {
+export function scoreAfterBuy(view: PlayerView, player: PlayerViewPlayer, card: Card): number {
   const bonus = bonusOf({ cards: [...player.cards, card] });
   const patronPoints = view.patrons
     .filter((patron) => COLORS.every((color) => bonus[color] >= patron.requirement[color]))
@@ -144,7 +144,7 @@ function scoreAfterBuy(view: PlayerView, player: PlayerViewPlayer, card: Card): 
  * @param color - 色
  * @returns パトロンの数
  */
-function patronContribution(view: PlayerView, color: Color): number {
+export function patronContribution(view: PlayerView, color: Color): number {
   const bonus = bonusOf(view.players[view.me]);
   return view.patrons.filter((patron) => bonus[color] < patron.requirement[color]).length;
 }
@@ -156,7 +156,7 @@ function patronContribution(view: PlayerView, color: Color): number {
  * @returns カード
  * @throws Error - 手が指す位置にカードが無いとき
  */
-function cardOfBuy(view: PlayerView, action: BuyAction): Card {
+export function cardOfBuy(view: PlayerView, action: BuyAction): Card {
   const card =
     action.source === 'board'
       ? view.board[action.tier - 1][action.slot]
@@ -174,7 +174,7 @@ function cardOfBuy(view: PlayerView, action: BuyAction): Card {
  * @param legal - 合法手
  * @returns 手。当てはまらなければ undefined
  */
-function winningBuy(view: PlayerView, legal: Action[]): Action | undefined {
+export function winningBuy(view: PlayerView, legal: Action[]): Action | undefined {
   const me = view.players[view.me];
   const winners = legal.filter(
     (action): action is BuyAction =>
@@ -211,7 +211,7 @@ function rivalsOf(view: PlayerView): PlayerViewPlayer[] {
  * @param card - 場のカード
  * @returns 買える相手がいれば true
  */
-function canRivalBuy(view: PlayerView, card: Card): boolean {
+export function canRivalBuy(view: PlayerView, card: Card): boolean {
   return rivalsOf(view).some((rival) => shortfall(rival, card) === 0);
 }
 
@@ -221,7 +221,7 @@ function canRivalBuy(view: PlayerView, card: Card): boolean {
  * @param card - カード
  * @returns 自分がいまの置き場からは集められない数
  */
-function blockedGems(view: PlayerView, card: Card): number {
+export function blockedGems(view: PlayerView, card: Card): number {
   const me = view.players[view.me];
   const missing = missingGems(me, card);
   const total = COLORS.reduce(
@@ -237,7 +237,7 @@ function blockedGems(view: PlayerView, card: Card): number {
  * @param card - カード
  * @returns 評価（0 より大きい）
  */
-function soloTargetScore(view: PlayerView, card: Card): number {
+export function soloTargetScore(view: PlayerView, card: Card): number {
   const value =
     card.points + patronContribution(view, card.color) * TARGET_PATRON_WEIGHT + TARGET_BASE_VALUE;
   const effort =
@@ -250,7 +250,7 @@ function soloTargetScore(view: PlayerView, card: Card): number {
  * @param view - 見える状態
  * @returns 目標にできるカード
  */
-function targetCandidates(view: PlayerView): Card[] {
+export function targetCandidates(view: PlayerView): Card[] {
   return [...view.board.flat(), ...(view.players[view.me].reserved ?? [])].filter(
     (card): card is Card => card !== null
   );
@@ -276,7 +276,7 @@ export function findTarget(view: PlayerView): Card | undefined {
  * @param legal - 合法手（予約の上限に達していれば、予約の手は含まれない）
  * @returns 手。当てはまらなければ undefined
  */
-function blockingReserve(view: PlayerView, legal: Action[]): Action | undefined {
+export function blockingReserve(view: PlayerView, legal: Action[]): Action | undefined {
   const opponents = rivalsOf(view);
   /** そのカードの購入で相手が届く点数のうち最大のもの。勝利の点数に届かないカードは 0 */
   const threat = (card: Card): number =>
@@ -300,6 +300,16 @@ function blockingReserve(view: PlayerView, legal: Action[]): Action | undefined 
 }
 
 /**
+ * 買うカードの価値
+ * @param view - 見える状態
+ * @param card - カード
+ * @returns 価値（大きいほどよい）
+ */
+export function buyValue(view: PlayerView, card: Card): number {
+  return card.points * BUY_POINT_WEIGHT + patronContribution(view, card.color) + BASE_VALUE;
+}
+
+/**
  * 3. 買えるカードのうち、価値が最大のものを買う
  * @param view - 見える状態
  * @param legal - 合法手
@@ -307,10 +317,21 @@ function blockingReserve(view: PlayerView, legal: Action[]): Action | undefined 
  */
 function bestBuy(view: PlayerView, legal: Action[]): Action | undefined {
   const buys = legal.filter((action): action is BuyAction => action.type === 'buy');
-  return maxBy(buys, (action) => {
-    const card = cardOfBuy(view, action);
-    return card.points * BUY_POINT_WEIGHT + patronContribution(view, card.color) + BASE_VALUE;
-  });
+  return maxBy(buys, (action) => buyValue(view, cardOfBuy(view, action)));
+}
+
+/**
+ * 予約してまで残したいカードか（点数が高く、自分もあと少しで買えて、相手に買われそう）
+ * @param view - 見える状態
+ * @param card - カード
+ * @returns 当てはまれば true
+ */
+export function worthReservingEarly(view: PlayerView, card: Card): boolean {
+  return (
+    card.points >= EARLY_RESERVE_MIN_POINTS &&
+    shortfall(view.players[view.me], card) <= EARLY_RESERVE_MAX_SHORTFALL &&
+    canRivalBuy(view, card)
+  );
 }
 
 /**
@@ -323,12 +344,7 @@ function bestBuy(view: PlayerView, legal: Action[]): Action | undefined {
 function earlyReserve(view: PlayerView, legal: Action[]): Action | undefined {
   const wanted = maxBy(targetCandidates(view), (card) => soloTargetScore(view, card));
   // 予約してまで残したいカードでなければ、宝石を取る
-  if (
-    !wanted ||
-    wanted.points < EARLY_RESERVE_MIN_POINTS ||
-    shortfall(view.players[view.me], wanted) > EARLY_RESERVE_MAX_SHORTFALL ||
-    !canRivalBuy(view, wanted)
-  ) {
+  if (!wanted || !worthReservingEarly(view, wanted)) {
     return undefined;
   }
   // 自分の予約カードは場に無いので、ここでは手が見つからない
@@ -343,7 +359,7 @@ function earlyReserve(view: PlayerView, legal: Action[]): Action | undefined {
  * @param rng - 乱数（足りない色の数と取れる個数が同じ取り方から選ぶ）
  * @returns 手。足りない色を取れなければ undefined
  */
-function takeForTarget(
+export function takeForTarget(
   view: PlayerView,
   legal: Action[],
   target: Card,
@@ -387,7 +403,7 @@ function takeForTarget(
  * @param target - 目標のカード
  * @returns 手。予約できなければ undefined
  */
-function reserveTarget(view: PlayerView, legal: Action[], target: Card): Action | undefined {
+export function reserveTarget(view: PlayerView, legal: Action[], target: Card): Action | undefined {
   return legal.find(
     (action) =>
       action.type === 'reserveBoard' && view.board[action.tier - 1][action.slot]?.id === target.id
@@ -400,7 +416,7 @@ function reserveTarget(view: PlayerView, legal: Action[], target: Card): Action 
  * @param rng - 乱数（同じ数の取り方から選ぶ）
  * @returns 手。宝石を取る手が無ければ undefined
  */
-function takeMost(legal: Action[], rng: Rng): Action | undefined {
+export function takeMost(legal: Action[], rng: Rng): Action | undefined {
   return randomBestTake(
     legal.filter((action) => gemsTaken(action) > 0),
     gemsTaken,
