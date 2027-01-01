@@ -91,6 +91,7 @@ function buy(state: GameState, action: Extract<Action, { type: 'buy' }>, entry: 
   }
   player.cards.push(card);
   entry.boughtCardId = card.id;
+  entry.payment = payment;
 }
 
 /**

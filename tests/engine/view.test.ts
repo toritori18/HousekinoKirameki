@@ -65,6 +65,18 @@ describe('getPlayerView', () => {
     });
   });
 
+  it('他人の購入で支払ったトークンは、記録に残って見える', () => {
+    const buyer = player({ tokens: tokens({ sapphire: 3 }) });
+    const next = applyAction(makeState({ players: [buyer, player()] }), {
+      type: 'buy',
+      source: 'board',
+      tier: 1,
+      slot: 0,
+    });
+
+    expect(getPlayerView(next, 1).log[0].payment).toEqual(tokens({ sapphire: 3 }));
+  });
+
   it('席の番号が範囲外なら例外', () => {
     expect(() => getPlayerView(state, 2)).toThrow(Error);
   });

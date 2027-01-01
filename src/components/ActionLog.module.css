@@ -36,3 +36,21 @@
 .entries li:first-child {
   font-weight: bold;
 }
+
+/* 宝石の絵は文字の高さに収め、記録の行を高くしない */
+.entries li > span:not(.card),
+.entries .card > span {
+  --gem-size: 1.1rem;
+  gap: 1px;
+  margin: 0 1px;
+  vertical-align: text-bottom;
+}
+
+/* 買ったカードの枠。inline のままなら、上下の枠線は行の高さに影響しない */
+.card {
+  margin: 0 1px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  white-space: nowrap;
+}

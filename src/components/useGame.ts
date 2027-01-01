@@ -13,26 +13,37 @@ import {
 } from '@/engine';
 import type { Action, GameState, PlayerView, Ranking } from '@/types/game';
 import { HUMAN_SEAT, type GameConfig } from '@/types/ui';
+import { nextUndoPoint } from '@/utils/undo';
 
-/** reducer に渡す手。step は手を決めたときの記録の件数 */
-interface Move {
-  step: number;
-  action: Action;
+/** reducer が持つ値 */
+interface Session {
+  game: GameState;
+  /** 「取る前に戻る」の戻り先。戻れないときは null */
+  undoPoint: GameState | null;
 }
 
+/** reducer に渡す操作。step は手を決めたときの記録の件数 */
+type Operation = { type: 'move'; step: number; action: Action } | { type: 'undo' };
+
 /**
- * 手を適用する。手を決めたあとに状態が進んでいた場合は、二重に打たないように無視する
- * @param state - 今の状態
- * @param move - 手
- * @returns 新しい状態
+ * 手の適用と取り消しを行う。手を決めたあとに状態が進んでいた場合は、二重に打たないように無視する
+ * @param session - 今の値
+ * @param operation - 操作
+ * @returns 新しい値
  * @throws Error - 合法手でないとき
  */
-function gameReducer(state: GameState, { step, action }: Move): GameState {
-  // 同じ局面に向けた2つ目以降の手は捨てる
-  if (step !== state.log.length) {
-    return state;
+function gameReducer(session: Session, operation: Operation): Session {
+  const { game, undoPoint } = session;
+  // 戻り先が無ければ何もしない（ボタンを続けて押しても1回分しか戻らない）
+  if (operation.type === 'undo') {
+    return undoPoint ? { game: undoPoint, undoPoint: null } : session;
   }
-  return applyAction(state, action);
+  // 同じ局面に向けた2つ目以降の手は捨てる
+  if (operation.step !== game.log.length) {
+    return session;
+  }
+  const next = applyAction(game, operation.action);
+  return { game: next, undoPoint: nextUndoPoint(game, operation.action, next, undoPoint) };
 }
 
 /** 画面に渡す情報。山札の中身などが漏れないように、対局の状態そのものは渡さない */
@@ -45,6 +56,10 @@ interface Game {
   result: Ranking[] | null;
   /** 人間の手を適用する */
   act: (action: Action) => void;
+  /** 宝石を取る前に戻れるなら true */
+  canUndo: boolean;
+  /** 宝石を取る前に戻る */
+  undo: () => void;
 }
 
 /**
@@ -53,9 +68,11 @@ interface Game {
  * @returns 画面に必要な情報と、人間の手を適用する関数
  */
 export function useGame({ botKinds, seed }: GameConfig): Game {
-  const [state, dispatch] = useReducer(gameReducer, seed, (initialSeed) =>
-    createGame({ playerCount: GAME_PLAYER_COUNT, seed: initialSeed })
-  );
+  const [session, dispatch] = useReducer(gameReducer, seed, (initialSeed): Session => ({
+    game: createGame({ playerCount: GAME_PLAYER_COUNT, seed: initialSeed }),
+    undoPoint: null,
+  }));
+  const state = session.game;
   // 対局の間、同じ乱数列を使い続ける
   const [rng] = useState(() => createRng(seed ^ BOT_SEED_MASK));
 
@@ -69,6 +86,7 @@ export function useGame({ botKinds, seed }: GameConfig): Game {
       const bot = createBot(botKinds[state.currentPlayer - 1]);
       const view = getPlayerView(state, state.currentPlayer);
       dispatch({
+        type: 'move',
         step: state.log.length,
         action: bot.chooseAction(view, legalActions(state), rng),
       });
@@ -86,6 +104,8 @@ export function useGame({ botKinds, seed }: GameConfig): Game {
     view,
     legalKeys,
     result: state.phase === 'ended' ? getResult(state) : null,
-    act: (action: Action) => dispatch({ step: state.log.length, action }),
+    act: (action: Action) => dispatch({ type: 'move', step: state.log.length, action }),
+    canUndo: session.undoPoint !== null,
+    undo: () => dispatch({ type: 'undo' }),
   };
 }

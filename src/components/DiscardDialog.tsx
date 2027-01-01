@@ -8,6 +8,8 @@ import styles from '@/components/DiscardDialog.module.css';
 interface DiscardDialogProps {
   tokens: TokenCounts;
   onDiscard: (token: TokenType) => void;
+  /** 指定すると、宝石を取る前に戻るボタンを出す */
+  onUndo?: () => void;
 }
 
 /**
@@ -15,7 +17,7 @@ interface DiscardDialogProps {
  * @param props - 持っているトークンと、戻す処理
  * @returns 要素
  */
-export default function DiscardDialog({ tokens, onDiscard }: DiscardDialogProps) {
+export default function DiscardDialog({ tokens, onDiscard, onUndo }: DiscardDialogProps) {
   const total = countTokens(tokens);
 
   return (
@@ -43,6 +45,13 @@ export default function DiscardDialog({ tokens, onDiscard }: DiscardDialogProps)
             </button>
           ))}
         </div>
+        {onUndo && (
+          <div className={styles.undo}>
+            <button type="button" onClick={onUndo}>
+              取る前に戻る
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

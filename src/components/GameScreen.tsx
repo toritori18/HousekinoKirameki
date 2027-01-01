@@ -30,7 +30,7 @@ interface GameScreenProps {
  * @returns 要素
  */
 export default function GameScreen({ config, onFinish }: GameScreenProps) {
-  const { view, legalKeys, result, act } = useGame(config);
+  const { view, legalKeys, result, act, canUndo, undo } = useGame(config);
   const [selectedGems, setSelectedGems] = useState<Color[]>([]);
   const [target, setTarget] = useState<CardTarget | null>(null);
 
@@ -73,6 +73,13 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
     } else {
       setSelectedGems(next);
     }
+  };
+
+  /** 宝石を取る前に戻して、選択を解除する */
+  const undoTake = (): void => {
+    undo();
+    setSelectedGems([]);
+    setTarget(null);
   };
 
   const takeAction = selectionToAction(selectedGems);
@@ -162,6 +169,7 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
         <DiscardDialog
           tokens={me.tokens}
           onDiscard={(token) => perform({ type: 'discard', token })}
+          onUndo={canUndo ? undoTake : undefined}
         />
       )}
       {myTurn && view.phase === 'choosePatron' && (
