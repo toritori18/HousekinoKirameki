@@ -42,3 +42,15 @@
   font-weight: bold;
   cursor: pointer;
 }
+
+/* jev の代わりに強いCPUの手で打ったことの知らせ */
+.fallback p {
+  margin: 0;
+  color: var(--color-accent);
+  font-size: 0.85rem;
+}
+
+/* 読み上げの対象にするため空でも残し、列の gap の分だけ詰める */
+.fallback:empty {
+  margin-top: calc(-1 * var(--space-2));
+}

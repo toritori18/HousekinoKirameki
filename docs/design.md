@@ -12,13 +12,15 @@ M1 の型・エンジンの API・CPU の interface・画面の設計。
         ▼
 [ゲームエンジン (純粋な TypeScript, src/engine)] ◀── [CPU (src/bots)]
         │                                            ├ RandomBot
-        ▼                                            └ HeuristicBot
-[カード・パトロンのデータ (src/data)]
+        ▼                                            ├ HeuristicBot
+[カード・パトロンのデータ (src/data)]                └ JevBot ──▶ /api/jev ──▶ jev API
 ```
 
 - エンジンは React にも DOM にも依存しない。
   画面と CPU は、エンジンの関数だけを通して対局を進める
-- M1 はブラウザの中だけで動く（jev・API Route・保存は使わない）
+- M1 はブラウザの中だけで動く（保存は使わない）。
+  M1 の後に追加した JevBot を選んだときだけ、
+  自分のサーバー（API Route）を通して jev API を呼ぶ
 
 ## 2. ディレクトリ
 
@@ -35,7 +37,9 @@ M1 の型・エンジンの API・CPU の interface・画面の設計。
 | `src/engine/index.ts` | 上の関数をまとめて公開する |
 | `src/data/cards.ts`・`src/data/patrons.ts` | 独自のカード90枚・パトロン10枚 |
 | `src/data/patronPortraits.ts` | パトロンの絵の見た目（ID ごとの部品の組み合わせ） |
-| `src/bots/` | `Bot` interface・`RandomBot`・`HeuristicBot`・対局シミュレータ |
+| `src/bots/` | `Bot` interface・`RandomBot`・`HeuristicBot`・JevBot（`jev*.ts`）・対局シミュレータ |
+| `src/pages/api/` | `jev.ts`（jev への中継）・`jev-status.ts`（キーの有無） |
+| `src/server/jev/` | サーバー専用: 本文の検査・盤面の文章と質問・jev の呼び出し・記録 |
 | `src/components/` | 画面の部品（`*.tsx` と同名の `*.module.css`）と、画面で使うフック（`useGame.ts`） |
 | `src/utils/` | 画面の表示や操作に使う純粋な関数（名前の表示・行動の記録の文・結果の見出しと内訳・宝石の選択・コストの並び・取り消しの戻り先・取得カードの色分けと並び順） |
 | `src/styles/globals.css` | 全体の色・フォントなど（`src/pages/_app.tsx` で読み込む） |
@@ -259,6 +263,83 @@ phase が action のときは、上から順に、当てはまった最初の手
   虹石は最後に戻す
 - `choosePatron`: 点数の高いもの、同じなら ID の順で先のもの
 
+### JevBot
+
+盤面の書き方と質問文は、[jev-spike.md](jev-spike.md) の4章で検証したもの。
+判断の組み立て・しきい値は本プロジェクトで決めた暫定値（出典なし）。
+
+合法手を jev に選ばせない。
+jev には評価値だけを聞き、計算と手の決定はコードが行う。
+同期の `Bot` interface は変えず、非同期の `chooseJevMove`（`src/bots/jevClient.ts`）で手を決める。
+`simulateGame` と `npm run evaluate` の対象外。
+
+#### 流れ
+
+1. 勝てる購入・勝ちの妨害・`discard`・`choosePatron`・合法手が1つのときは、
+   HeuristicBot の判断をそのまま使い、jev を呼ばない
+2. ブラウザが `POST /api/jev` に `{ view, preference }` を送る。
+   `view` は手番の CPU の `PlayerView` で、行動の記録（`log`）は空にする
+3. サーバーが本文を検査し、候補・事実・質問文を組み立てて jev に1回だけ聞く
+4. サーバーは検査した `{ phase, fits }`（`fits` はカード ID ごとの 0〜3）だけを返す
+5. `chooseJevAction`（`src/bots/jevBot.ts`）が、HeuristicBot の順位を変えて合法手を選ぶ
+
+#### 候補と質問
+
+- 候補は最大6枚。
+  HeuristicBot が買う札・目標の札・早めに残したい札と、自分の予約を必ず含め、
+  残りを目標の評価の高い順に足す（`jevCandidates`）
+- 質問は `phase`（noul）と、候補ごとの `fit`（score、4段階）。
+  threat・block・color はコードで判定できるので聞かない。
+  patron も聞かない
+- `fit` の先頭に、席の好みの文を足す。
+  席1が点数重視、席2がパトロン重視、席3が妨害重視
+- 盤面は、生の一覧に `facts_computed_by_code`（英文の事実）を足した JSON の文字列。
+  送るのは `PlayerView` にある情報だけなので、相手の予約の中身と山札の順番は含まれない
+
+#### 評価値の使い方（しきい値は `src/bots/jevConstants.ts`）
+
+| 値 | 使い方 |
+|---|---|
+| `phase` > 0.6 | 札の点数を2倍にして、買う札と目標の札を評価する |
+| `phase` < 0.4 | 札の点数を0.5倍にする |
+| `phase` が 0.4〜0.6 | 判断なし（重みを変えない） |
+| `fit` | HeuristicBot の順位の1番目より 0.3 以上高い候補があれば、その中で最も高いものに替える。差が 0.3 未満なら判断なし |
+
+- 買える札があるときは、必ずどれかを買う。
+  `fit` で変わるのは、どれを買うか
+- 買えないときは、早めに予約する札と、宝石を集める目標の札が変わる。
+  取り方の選び方は HeuristicBot と同じ
+- すべて判断なしなら、HeuristicBot と同じ手になる（乱数の使い方も同じ）
+
+#### エラー時
+
+| 状況 | 動き |
+|---|---|
+| キーが無い | 開始画面で jev を選べない。`/api/jev` は 503 で、何も送らない |
+| jev の時間切れ（2秒）・通信の失敗・4xx/5xx・不正な回答 | 再試行せず、サーバーは 504 か 502 を返す。上流のエラー本文は読まない |
+| ブラウザの時間切れ（4秒）・失敗の応答・形の違う応答 | HeuristicBot の手を打ち、どの CPU が代わりの手を使ったかを画面に出す。次に jev への問い合わせが成功したら消す（聞かない手番では消さない） |
+| 応答を待つ間に局面が変わった・対局をやめた | 中断して古い応答を捨てる。乱数は進めない |
+
+- CPU の待ち時間（`CPU_DELAY_MS`）は最低の待ち時間で、jev の応答と並行して待つ
+
+#### API
+
+| API | 内容 |
+|---|---|
+| `POST /api/jev` | 成功は 200 `{ phase, fits }`。POST 以外は 405、`Content-Type` が `application/json` でなければ 415、本文が 32KB を超えたら 413、不正な内容は 400 |
+| `GET /api/jev-status` | `{ available: boolean }`（キーの有無だけ） |
+
+- 本文の項目は `view` と `preference` だけ。
+  ほかの項目があれば 400（質問文や候補は受け付けない）
+- `view` は型・範囲・配列の長さ・ID の実在と重複を検査し、
+  カードとパトロンの中身は `src/data` から ID で引き直す。
+  受け付けるのは、自分の手番で `phase` が `action` のものだけ
+- 記録は `logs/jev-bot/YYYY-MM-DD.jsonl`（日付と日時は UTC）。
+  日時・モデル・質問数・所要ミリ秒・usage・cost・結果の種別だけを書く。
+  書けなくても応答は続ける
+- 呼び出し回数の制限と利用者の認証は無い。
+  手元で動かす前提なので、公開するときは追加する
+
 ### 対局シミュレータ（`src/bots/simulate.ts`）
 
 - `simulateGame({ bots, seed, maxTurns?, onAction? }): { state, result, turns, truncated }`（`truncated` は手番の上限で打ち切ったとき true）
@@ -291,7 +372,8 @@ phase が action のときは、上から順に、当てはまった最初の手
   CPU は席 1〜3 で、開始画面で選んだ強さの Bot を割り当てる。
   先手は `createGame` がランダムに決める
 - 手番が CPU のときは、`useEffect` で `setTimeout(CPU_DELAY_MS)` を置いてから、
-  その CPU の `chooseAction` の結果を適用する（discard・choosePatron も1手ずつ待つ）
+  その CPU の `chooseAction` の結果を適用する（discard・choosePatron も1手ずつ待つ）。
+  JevBot の席は `chooseJevMove` を待つ（7章）
 - CPU に渡す `Rng` は、対局のシードから作って対局の間持ち続ける
 - 対局のシードは `crypto.getRandomValues` で 32ビット全体から選ぶ。
   xorshift は小さいシードだと最初の出力が 0 に近く、山札の混ざり方が偏るため
@@ -350,7 +432,7 @@ phase が action のときは、上から順に、当てはまった最初の手
 | 部品 | 役割 |
 |---|---|
 | `useGame`（フック） | 対局の状態を持ち、CPU の手番を進める。画面には見える状態・合法手のキー・結果・取り消せるかどうかだけを返す（`GameState` は渡さない）。宝石を取って上限を超えたときは、取る前の状態を戻り先として持つ |
-| `StartScreen` | CPU 3体の強さ（弱い / 強い）を選んで開始する。強さの凡例と、非公式・非営利の作品である旨の注記を出す |
+| `StartScreen` | CPU 3体の強さ（弱い / 強い / jev）を選んで開始する。jev はキーがあるときだけ選べる。強さの凡例と、非公式・非営利の作品である旨の注記を出す |
 | `GameScreen` | 対戦画面の全体。上に相手3人の欄、下の左に場、右に進行の記録・操作・自分の欄 |
 | `Board` | 宝石置き場（上）、パトロンの縦1列（左）、3段 × 4枚のカードと山札の残り（右） |
 | `CardView` | カード1枚。ボーナスの宝石をカードいっぱいに大きく描き、右上の角に点数、左下の前面にコスト（多い順に上から縦1列で下ぞろえ。同じ数は色の定義順。必要な数は宝石の絵の中央に書く。「コスト」の文字は読み上げだけに残す）。クリックするとその場で買うカードは、右下に「すぐ買える」の札を出す。背景はボーナスの色を薄くした色。裏向きの表示も持つ |
@@ -374,6 +456,10 @@ phase が action のときは、上から順に、当てはまった最初の手
 | 画面で使う関数 | `tests/utils/*.test.ts` | 行動の記録の文、宝石の選択（押したときの変化、手への変換、自動で獲得する完成の判定）、コストの並び、取り消しの戻り先、結果の見出し・順位の分かれ方・点数の内訳、取得カードの色分けと並び順 |
 | データ | `tests/data/*.test.ts` | requirements.md の 4章の条件 |
 | CPU | `tests/bots/*.test.ts` | 2〜4人の RandomBot 同士が例外なく終わる、同じシードで同じ手、1手 100ms 未満、受け入れ基準（4人戦で HeuristicBot が 200局中 180局以上1位。席の順番はシードごとに入れ替える。シードは 32ビット全体に散らす。手番の上限で打ち切った局は1位に数えない） |
+| JevBot | `tests/bots/jevBot.test.ts` | しきい値と「判断なし」、結果が常に合法手、失敗時は HeuristicBot と同じ手、中断で古い応答を捨てる |
+| jev の API | `tests/server/jevApi.test.ts` | 入力の検査（400・405・413・415）、キー無し、時間切れ・4xx/5xx・不正な回答、秘密が応答と記録に含まれない、見えない情報を送らない、事実の文（`fetch` を差し替え、通信しない） |
+| 事実の文とエンジン | `tests/server/jevFacts.test.ts` | CPU 同士の対局の多くの局面で、不足数・置き場から集められない数・相手が買えるか・15点に届くか・パトロンまでの枚数が、エンジンの計算と一致する |
+| HeuristicBot の不変 | `tests/bots/heuristicUnchanged.test.ts` | 記録した対局と同じ手を打つ |
 
 ### CPU 同士の対局による評価
 

@@ -1,9 +1,8 @@
 import Head from 'next/head';
 import { useState } from 'react';
-import type { BotKind } from '@/bots';
 import GameScreen from '@/components/GameScreen';
 import StartScreen from '@/components/StartScreen';
-import type { GameConfig } from '@/types/ui';
+import type { CpuKind, GameConfig } from '@/types/ui';
 
 /** 仮題 */
 const TITLE = '宝石商の工房';
@@ -17,7 +16,7 @@ type Screen = { name: 'start' } | { name: 'game'; config: GameConfig };
  * @param botKinds - CPU の強さ
  * @returns 対局の設定
  */
-function newConfig(botKinds: readonly BotKind[]): GameConfig {
+function newConfig(botKinds: readonly CpuKind[]): GameConfig {
   return { botKinds, seed: crypto.getRandomValues(new Uint32Array(1))[0] };
 }
 

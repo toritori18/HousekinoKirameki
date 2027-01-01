@@ -1,7 +1,6 @@
-import type { BotKind } from '@/bots';
 import type { PlayerViewPlayer, Ranking } from '@/types/game';
-import { HUMAN_SEAT } from '@/types/ui';
-import { BOT_KIND_LABELS, playerName } from '@/utils/labels';
+import { HUMAN_SEAT, type CpuKind } from '@/types/ui';
+import { cpuKindLabel, playerName } from '@/utils/labels';
 import { isDecidedByCardCount, pointsBreakdown, resultHeadline } from '@/utils/ranking';
 import styles from '@/components/ResultDialog.module.css';
 
@@ -10,7 +9,7 @@ interface ResultDialogProps {
   ranking: readonly Ranking[];
   /** 席の番号順の持ち物（人間の席から見える状態） */
   players: readonly PlayerViewPlayer[];
-  botKinds: readonly BotKind[];
+  botKinds: readonly CpuKind[];
   onRetry: () => void;
   onBackToStart: () => void;
   /** 窓を閉じて最後の盤面を見る */
@@ -58,7 +57,7 @@ export default function ResultDialog({
                   <td>{entry.rank}位</td>
                   <td>
                     {playerName(entry.player)}
-                    {!isHuman && `（${BOT_KIND_LABELS[botKinds[entry.player - 1]]}）`}
+                    {!isHuman && `（${cpuKindLabel(botKinds[entry.player - 1], entry.player)}）`}
                   </td>
                   <td>{entry.score}点</td>
                   <td>{cardPoints}点</td>

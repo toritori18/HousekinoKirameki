@@ -23,6 +23,16 @@
 | 技術 | 用途 |
 |---|---|
 | Next.js API Routes | jev API の中継（API キーはサーバー側の環境変数にだけ置く） |
+| jev の System One API（`fetch` で直接呼ぶ） | CPU「jev」の判断 |
+
+- 公式 SDK（`@typesafe-ai/sdk`）は使わない。
+  呼ぶのは1つのエンドポイントだけで、依存を増やさないため。
+  時間の上限は `AbortSignal.timeout` で付け、再試行はしない
+- 環境変数は `TYPESAFE_API_KEY` と、
+  OpenRouter 経由のときの `TYPESAFE_BASE_URL`（`.env.local`。Next.js がサーバー側で読み込む）
+- モデルは版を固定する。
+  接続先が OpenRouter なら `typesafe/jev-1.16`、本家なら `jev-1.16.0`
+- 呼び出しの記録は `logs/jev-bot/YYYY-MM-DD.jsonl`（版管理しない）
 
 ## データベース・認証
 

@@ -11,6 +11,7 @@ import { useGame } from '@/components/useGame';
 import { TIERS, actionKey } from '@/engine';
 import type { Action, Color } from '@/types/game';
 import { HUMAN_SEAT, type CardTarget, type GameConfig } from '@/types/ui';
+import { BOT_KIND_LABELS, cpuKindLabel, playerName } from '@/utils/labels';
 import {
   buyAction,
   clickAction,
@@ -19,7 +20,6 @@ import {
   selectionToAction,
   toggleGem,
 } from '@/utils/selection';
-import { playerName } from '@/utils/labels';
 import styles from '@/components/GameScreen.module.css';
 
 /** GameScreen の引数 */
@@ -36,7 +36,7 @@ interface GameScreenProps {
  * @returns 要素
  */
 export default function GameScreen({ config, onRetry, onBackToStart }: GameScreenProps) {
-  const { view, legalKeys, result, act, canUndo, undo } = useGame(config);
+  const { view, legalKeys, result, act, canUndo, undo, fallbackSeats } = useGame(config);
   const [selectedGems, setSelectedGems] = useState<Color[]>([]);
   const [target, setTarget] = useState<CardTarget | null>(null);
   /** 「予約する」を先に押して、予約するカードを選んでいる最中か */
@@ -217,6 +217,17 @@ export default function GameScreen({ config, onRetry, onBackToStart }: GameScree
 
         <div className={styles.side}>
           <ActionLog view={view} />
+
+          {/* 読み上げられるように、空でも要素は残す */}
+          <div className={styles.fallback} role="status">
+            {fallbackSeats.map((seat) => (
+              <p key={seat}>
+                {playerName(seat)}（{cpuKindLabel(config.botKinds[seat - 1], seat)}
+                ）は jev の判断を使えなかったため、{BOT_KIND_LABELS.heuristic}
+                CPUの手で代わりに打ちました。
+              </p>
+            ))}
+          </div>
 
           <div className={styles.controls}>
             {result && resultClosed && (
