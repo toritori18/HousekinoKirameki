@@ -130,7 +130,7 @@ if (-not $?) {
 git push origin $branch
 if (-not $?) {
     Write-Host "ERROR: git push に失敗しました。" -ForegroundColor Red
-    Write-Host "  pre-push フックの機密情報チェックまたは /check でブロックされた可能性があります。上のログのエラーを直してから、再度 /git:push してください（追加コミットになります）。" -ForegroundColor Red
+    Write-Host "  pre-push フックの機密情報チェックでブロックされた可能性があります。上のログのエラーを直してから、再度 /git:push してください（追加コミットになります）。" -ForegroundColor Red
     Write-Host "  誤検出と確認できた場合のみ git push --no-verify を使ってください（機密情報チェックも飛ばされます）。" -ForegroundColor Red
     exit 1
 }

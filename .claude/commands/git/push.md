@@ -15,7 +15,7 @@ git status --porcelain
 - `main` 上で実行した場合
 - 現在のブランチを head とする PR がマージ済みで、OPEN な PR が無い場合。`/git:branch <新しいブランチ名>` で最新の main から新しいブランチを作り（未コミットの変更はそのまま持っていけます）、そこで `/git:push` し直してください。`gh` が無い・未認証・オフラインで判定できないときは WARNING を出して続行します
 
-プッシュ時は pre-push フック（`.claude/hooks/pre-push`）が機密情報チェックのあとに `/check` 相当（`.claude/commands/check.ps1`）を実行し、失敗すると push をブロックします。
+プッシュ時は pre-push フック（`.claude/hooks/pre-push`）が機密情報チェックを実行し、機密情報の可能性があるデータを検出すると push をブロックします。`/check` は実行されないので、プッシュの前に `/check` を実行してください（PR では CI も同じ検査を行います）。
 
 ```powershell
 .\.claude\commands\git\push.ps1 "$ARGUMENTS"

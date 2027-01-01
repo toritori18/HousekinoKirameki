@@ -4,7 +4,7 @@
 
 クローン直後（または新規作成直後）に /git:init を実行する。
 git の初期化と、
-push 前のチェック（機密情報チェックと `/check`。`.claude/hooks/pre-push`）の登録が行われる。
+push 前の機密情報チェック（`.claude/hooks/pre-push`）の登録が行われる。
 
 ## 基本方針
 
@@ -17,11 +17,13 @@ push 前のチェック（機密情報チェックと `/check`。`.claude/hooks/
   常に最新の `origin/main` から分岐する（upstream は設定しない。未コミットの変更はそのまま持っていかれる）。
   fetch に失敗したときは手元の `origin/main` を、
   `origin/main` が無いときは現在の HEAD を起点にし、どちらも WARNING を出す
-- push 時は pre-push フックが機密情報チェックのあとに `/check` を実行し、
-  失敗すると push をブロックする（CI の check ジョブと同じ検査を push 前に通すため）。
+- push 時は pre-push フックが機密情報チェックを実行し、
+  機密情報の可能性があるデータを検出すると push をブロックする。
   `git push --no-verify` で回避できるが、
-  機密情報チェックも飛ばすため推奨しない。
-  powershell が無い環境では `/check` はスキップされる
+  機密情報チェックを飛ばすため、誤検出と確認できた場合だけにする
+- pre-push フックは `/check` を実行しない。
+  プッシュの前に `/check` を手動で実行する。
+  PR と main へのプッシュでは、CI の check ジョブも同じ検査を行う
 - プッシュは生の `git push` ではなく必ず `/git:push` コマンドを使う
 - **機能追加** は `feature/<機能名>` ブランチで作業し、
   PR 経由で main へマージする
