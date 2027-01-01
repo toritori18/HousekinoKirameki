@@ -1,13 +1,12 @@
 import { actionKey, getPayment, legalActions } from '@/engine/actions';
 import { MAX_TOKENS, TOKEN_TYPES, WINNING_SCORE } from '@/engine/constants';
-import { bonusOf, scoreOf } from '@/engine/result';
+import { bonusOf, countTokens, scoreOf } from '@/engine/result';
 import {
   COLORS,
   type Action,
   type Card,
   type GameState,
   type LogEntry,
-  type PlayerState,
   type Tier,
 } from '@/types/game';
 
@@ -143,15 +142,6 @@ function perform(state: GameState, action: Action, entry: LogEntry): void {
 }
 
 /**
- * 持っているトークンの合計
- * @param player - プレイヤー
- * @returns トークンの数
- */
-function countTokens(player: PlayerState): number {
-  return TOKEN_TYPES.reduce((sum, token) => sum + player.tokens[token], 0);
-}
-
-/**
  * 公開中のパトロンを手番のプレイヤーに渡す
  * @param state - 書き換える状態
  * @param patronId - パトロンの ID
@@ -192,7 +182,7 @@ function endTurn(state: GameState): void {
 function resolveTurnEnd(state: GameState, entry: LogEntry): void {
   const player = state.players[state.currentPlayer];
   // 上限を超えている間は、トークンを戻すまで手番が終わらない
-  if (countTokens(player) > MAX_TOKENS) {
+  if (countTokens(player.tokens) > MAX_TOKENS) {
     state.phase = 'discard';
     return;
   }

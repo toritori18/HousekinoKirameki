@@ -1,5 +1,5 @@
 import type { CardTarget } from '@/types/ui';
-import type { Action, Color } from '@/types/game';
+import { COLORS, type Action, type Color } from '@/types/game';
 
 /** 異なる色を一度に取れる最大の数 */
 const MAX_DIFFERENT = 3;
@@ -52,6 +52,24 @@ export function selectionToAction(selection: readonly Color[]): Action | null {
   return distinct && selection.length <= MAX_DIFFERENT
     ? { type: 'takeDifferent', colors: [...selection] }
     : null;
+}
+
+/**
+ * 選択が完成して、そのまま獲得してよいかを調べる。
+ * 今の選択が合法で、宝石を1個足した合法手が無ければ完成とする。
+ * 取り方のルール上、合法な選択に2個以上足すと合法になる組み合わせは無いので、1個だけ調べる
+ * @param selection - 今の選択
+ * @param isLegal - 手が今の合法手かを調べる関数
+ * @returns 完成していれば true
+ */
+export function isSelectionComplete(
+  selection: readonly Color[],
+  isLegal: (action: Action | null) => boolean
+): boolean {
+  return (
+    isLegal(selectionToAction(selection)) &&
+    !COLORS.some((color) => isLegal(selectionToAction([...selection, color])))
+  );
 }
 
 /**

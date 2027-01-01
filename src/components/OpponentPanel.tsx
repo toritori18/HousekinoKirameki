@@ -1,6 +1,6 @@
 import type { BotKind } from '@/bots';
 import GemToken from '@/components/GemToken';
-import { TOKEN_TYPES, bonusOf, scoreOf } from '@/engine';
+import { MAX_TOKENS, TOKEN_TYPES, bonusOf, countTokens, scoreOf } from '@/engine';
 import { COLORS, type PlayerViewPlayer } from '@/types/game';
 import { BOT_KIND_LABELS, playerName } from '@/utils/labels';
 import styles from '@/components/OpponentPanel.module.css';
@@ -35,7 +35,9 @@ export default function OpponentPanel({ seat, botKind, player, active }: Opponen
       </div>
       <div className={styles.holdings}>
         <div className={styles.row}>
-          <span className={styles.label}>トークン</span>
+          <span className={styles.label}>
+            トークン {countTokens(player.tokens)}/{MAX_TOKENS}
+          </span>
           {TOKEN_TYPES.map((token) => (
             <GemToken key={token} type={token} count={player.tokens[token]} small />
           ))}

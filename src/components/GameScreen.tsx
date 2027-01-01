@@ -9,7 +9,13 @@ import { useGame } from '@/components/useGame';
 import { actionKey } from '@/engine';
 import type { Action, Color, Ranking } from '@/types/game';
 import { HUMAN_SEAT, type CardTarget, type GameConfig } from '@/types/ui';
-import { buyAction, reserveAction, selectionToAction, toggleGem } from '@/utils/selection';
+import {
+  buyAction,
+  isSelectionComplete,
+  reserveAction,
+  selectionToAction,
+  toggleGem,
+} from '@/utils/selection';
 import styles from '@/components/GameScreen.module.css';
 
 /** GameScreen の引数 */
@@ -54,6 +60,21 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
     setTarget(null);
   };
 
+  /**
+   * 宝石置き場の宝石を押す。選択が完成したら、そのまま獲得する
+   * @param color - 押した色
+   */
+  const pickGem = (color: Color): void => {
+    const next = toggleGem(selectedGems, color, isLegal({ type: 'takeSame', color }));
+    setTarget(null);
+    // まだ宝石を足せる間は、選び直せるように選択にとどめる
+    if (isSelectionComplete(next, isLegal)) {
+      perform(selectionToAction(next));
+    } else {
+      setSelectedGems(next);
+    }
+  };
+
   const takeAction = selectionToAction(selectedGems);
   const buy = target && buyAction(target);
   const reserve = target && reserveAction(target);
@@ -80,10 +101,7 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
           interactive={canAct}
           selectedGems={selectedGems}
           target={target}
-          onGemClick={(color) => {
-            setTarget(null);
-            setSelectedGems(toggleGem(selectedGems, color, isLegal({ type: 'takeSame', color })));
-          }}
+          onGemClick={pickGem}
           onSelectTarget={(next) => {
             setSelectedGems([]);
             setTarget(next);
@@ -99,13 +117,12 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
                 結果を見る
               </button>
             )}
-            <button
-              type="button"
-              disabled={!isLegal(takeAction)}
-              onClick={() => perform(takeAction)}
-            >
-              取る
-            </button>
+            {/* 完成した選択はすぐ獲得するので、出るのは置き場の色が足りず、少なく取れる場面だけ */}
+            {isLegal(takeAction) && (
+              <button type="button" onClick={() => perform(takeAction)}>
+                取る
+              </button>
+            )}
             <button type="button" disabled={!isLegal(buy)} onClick={() => perform(buy)}>
               買う
             </button>

@@ -3,7 +3,7 @@ import GemToken from '@/components/GemToken';
 import PatronPortrait from '@/components/PatronPortrait';
 import PatronRequirement from '@/components/PatronRequirement';
 import PointsBadge from '@/components/PointsBadge';
-import { MAX_RESERVED, MAX_TOKENS, TOKEN_TYPES, bonusOf, scoreOf } from '@/engine';
+import { MAX_RESERVED, MAX_TOKENS, TOKEN_TYPES, bonusOf, countTokens, scoreOf } from '@/engine';
 import { COLORS, type PlayerViewPlayer } from '@/types/game';
 import type { CardTarget } from '@/types/ui';
 import styles from '@/components/PlayerPanel.module.css';
@@ -28,7 +28,7 @@ export default function PlayerPanel({
   onSelectTarget,
 }: PlayerPanelProps) {
   const bonus = bonusOf(player);
-  const tokenTotal = TOKEN_TYPES.reduce((sum, token) => sum + player.tokens[token], 0);
+  const tokenTotal = countTokens(player.tokens);
   const reserved = player.reserved ?? [];
 
   return (
