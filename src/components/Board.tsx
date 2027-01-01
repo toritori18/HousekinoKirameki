@@ -16,6 +16,8 @@ interface BoardProps {
   interactive: boolean;
   selectedGems: readonly Color[];
   target: CardTarget | null;
+  /** クリックするとその場で購入される対象かを調べる関数 */
+  isInstantBuy: (target: CardTarget) => boolean;
   onGemClick: (color: Color) => void;
   onSelectTarget: (target: CardTarget) => void;
 }
@@ -33,6 +35,7 @@ export default function Board({
   interactive,
   selectedGems,
   target,
+  isInstantBuy,
   onGemClick,
   onSelectTarget,
 }: BoardProps) {
@@ -96,6 +99,7 @@ export default function Board({
                     target?.kind === 'board' && target.tier === tier && target.slot === slot
                   }
                   disabled={!interactive}
+                  instantBuy={isInstantBuy({ kind: 'board', tier, slot })}
                   onSelect={card ? () => onSelectTarget({ kind: 'board', tier, slot }) : undefined}
                 />
               ))}

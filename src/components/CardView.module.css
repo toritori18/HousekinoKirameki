@@ -81,6 +81,22 @@ button.card:disabled {
     drop-shadow(0 1px 0 var(--color-gem-text)) drop-shadow(0 -1px 0 var(--color-gem-text));
 }
 
+/* 点数（右上）とコスト（左下）を避けて右下に置く。絶対配置なのでカードの大きさは変わらない。
+   大きさ・色は本プロジェクトの決定。出典なし */
+.instantBuy {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  padding: 0.1em 0.25em;
+  background: var(--color-card-back);
+  color: var(--color-gem-text);
+  border-radius: 0.4em;
+  font-size: 0.8em;
+  font-weight: bold;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
 .ruby {
   --card-color: var(--color-ruby);
 }

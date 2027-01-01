@@ -13,6 +13,8 @@ interface PlayerPanelProps {
   player: PlayerViewPlayer;
   interactive: boolean;
   target: CardTarget | null;
+  /** クリックするとその場で購入される対象かを調べる関数 */
+  isInstantBuy: (target: CardTarget) => boolean;
   onSelectTarget: (target: CardTarget) => void;
 }
 
@@ -25,6 +27,7 @@ export default function PlayerPanel({
   player,
   interactive,
   target,
+  isInstantBuy,
   onSelectTarget,
 }: PlayerPanelProps) {
   const bonus = bonusOf(player);
@@ -76,6 +79,7 @@ export default function PlayerPanel({
                 card={card}
                 selected={target?.kind === 'reserved' && target.index === index}
                 disabled={!interactive}
+                instantBuy={isInstantBuy({ kind: 'reserved', index })}
                 onSelect={() => onSelectTarget({ kind: 'reserved', index })}
               />
             ))}

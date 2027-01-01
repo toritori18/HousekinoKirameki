@@ -86,17 +86,36 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
   };
 
   /**
-   * カードや山札を押す。すぐ行える手があれば行い、無ければ選択する
-   * @param next - 押した対象
+   * カードや山札をクリックしたときに、すぐ行う手を調べる
+   * @param next - クリックする対象
+   * @returns すぐ行う手。選択するだけなら null
    */
-  const pickTarget = (next: CardTarget): void => {
+  const clickActionFor = (next: CardTarget): Action | null => {
+    // 対象の種類ごとにカードを取り出す（山札は null）
     const card =
       next.kind === 'board'
         ? view.board[next.tier - 1][next.slot]
         : next.kind === 'reserved'
           ? (me.reserved?.[next.index] ?? null)
           : null;
-    const action = clickAction({ target: next, card, player: me, reserving, isLegal });
+    return clickAction({ target: next, card, player: me, reserving, isLegal });
+  };
+
+  /**
+   * クリックするとその場で購入される対象かを調べる
+   * @param next - 調べる対象
+   * @returns 購入されれば true
+   */
+  const isInstantBuy = (next: CardTarget): boolean =>
+    // CPU の手番の合法手で判定しないように、人間が行動を選べるときに限る
+    canAct && clickActionFor(next)?.type === 'buy';
+
+  /**
+   * カードや山札を押す。すぐ行える手があれば行い、無ければ選択する
+   * @param next - 押した対象
+   */
+  const pickTarget = (next: CardTarget): void => {
+    const action = clickActionFor(next);
     // 手が決まらないときは、ボタンで決められるように選択する
     if (action) {
       perform(action);
@@ -154,6 +173,7 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
           interactive={canAct}
           selectedGems={selectedGems}
           target={target}
+          isInstantBuy={isInstantBuy}
           onGemClick={pickGem}
           onSelectTarget={pickTarget}
         />
@@ -202,6 +222,7 @@ export default function GameScreen({ config, onFinish }: GameScreenProps) {
             player={me}
             interactive={canAct}
             target={target}
+            isInstantBuy={isInstantBuy}
             onSelectTarget={pickTarget}
           />
         </div>
