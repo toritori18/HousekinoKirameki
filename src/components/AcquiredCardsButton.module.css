@@ -1,0 +1,17 @@
+/* 欄の見出しの行に置くので、行の高さを増やさない大きさにする */
+.button {
+  padding: 0 var(--space-2);
+  background: var(--color-surface);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius);
+  font-size: 0.85rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:disabled {
+  border-color: var(--color-border);
+  color: var(--color-muted);
+  cursor: default;
+}

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import AcquiredCardsDialog from '@/components/AcquiredCardsDialog';
 import ActionLog from '@/components/ActionLog';
 import Board from '@/components/Board';
 import DiscardDialog from '@/components/DiscardDialog';
@@ -18,6 +19,7 @@ import {
   selectionToAction,
   toggleGem,
 } from '@/utils/selection';
+import { playerName } from '@/utils/labels';
 import styles from '@/components/GameScreen.module.css';
 
 /** GameScreen の引数 */
@@ -41,10 +43,39 @@ export default function GameScreen({ config, onRetry, onBackToStart }: GameScree
   const [reserving, setReserving] = useState(false);
   /** 結果の窓を閉じて、最後の盤面を見ているか */
   const [resultClosed, setResultClosed] = useState(false);
+  /** 取得カードの窓を開いている席。閉じていれば null */
+  const [cardsSeat, setCardsSeat] = useState<number | null>(null);
+  /** 取得カードの窓を開いたボタン。閉じたときにフォーカスを戻す */
+  const cardsOpener = useRef<HTMLButtonElement | null>(null);
 
   const me = view.players[HUMAN_SEAT];
   const myTurn = view.currentPlayer === HUMAN_SEAT && view.phase !== 'ended';
   const canAct = myTurn && view.phase === 'action';
+  const showResultDialog = result !== null && !resultClosed;
+  const showDiscardDialog = myTurn && view.phase === 'discard';
+  const showPatronDialog = myTurn && view.phase === 'choosePatron';
+
+  // ほかの窓が出るときは、重ならないように取得カードの窓を閉じる。
+  // 隠すだけにすると、その窓を閉じた後にまた現れるので、状態ごと戻す
+  if (cardsSeat !== null && (showResultDialog || showDiscardDialog || showPatronDialog)) {
+    setCardsSeat(null);
+  }
+
+  /**
+   * 取得カードの窓を開く
+   * @param seat - 見る席
+   * @param opener - 押したボタン
+   */
+  const openCards = (seat: number, opener: HTMLButtonElement): void => {
+    cardsOpener.current = opener;
+    setCardsSeat(seat);
+  };
+
+  /** 取得カードの窓を閉じて、開いたボタンへフォーカスを戻す */
+  const closeCards = (): void => {
+    setCardsSeat(null);
+    cardsOpener.current?.focus();
+  };
 
   /**
    * 手が今の合法手に含まれるかを調べる
@@ -167,6 +198,7 @@ export default function GameScreen({ config, onRetry, onBackToStart }: GameScree
               botKind={config.botKinds[seat - 1]}
               player={player}
               active={view.currentPlayer === seat && view.phase !== 'ended'}
+              onShowCards={(opener) => openCards(seat, opener)}
             />
           )
         )}
@@ -235,10 +267,18 @@ export default function GameScreen({ config, onRetry, onBackToStart }: GameScree
             target={target}
             isInstantBuy={isInstantBuy}
             onSelectTarget={pickTarget}
+            onShowCards={(opener) => openCards(HUMAN_SEAT, opener)}
           />
         </div>
       </div>
 
+      {cardsSeat !== null && (
+        <AcquiredCardsDialog
+          owner={playerName(cardsSeat)}
+          cards={view.players[cardsSeat].cards}
+          onClose={closeCards}
+        />
+      )}
       {result && !resultClosed && (
         <ResultDialog
           ranking={result}
@@ -249,14 +289,14 @@ export default function GameScreen({ config, onRetry, onBackToStart }: GameScree
           onClose={() => setResultClosed(true)}
         />
       )}
-      {myTurn && view.phase === 'discard' && (
+      {showDiscardDialog && (
         <DiscardDialog
           tokens={me.tokens}
           onDiscard={(token) => perform({ type: 'discard', token })}
           onUndo={canUndo ? undoTake : undefined}
         />
       )}
-      {myTurn && view.phase === 'choosePatron' && (
+      {showPatronDialog && (
         <PatronDialog
           patrons={view.patrons.filter((patron) => view.patronChoices.includes(patron.id))}
           onChoose={(patronId) => perform({ type: 'choosePatron', patronId })}
