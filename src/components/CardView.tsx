@@ -12,6 +12,8 @@ interface CardViewProps {
   faceDownLabel?: string;
   selected?: boolean;
   disabled?: boolean;
+  /** クリックするとその場で購入されるカードなら true（表向きのカードだけで使う） */
+  instantBuy?: boolean;
   /** 指定すると、選べるボタンになる */
   onSelect?: () => void;
 }
@@ -26,6 +28,7 @@ export default function CardView({
   faceDownLabel,
   selected = false,
   disabled = false,
+  instantBuy = false,
   onSelect,
 }: CardViewProps) {
   const classNames = [styles.card];
@@ -54,6 +57,8 @@ export default function CardView({
             ))}
           </span>
         </span>
+        {/* 購入は取り消せないので、色だけに頼らず文字で示し、読み上げにも含める */}
+        {instantBuy && <span className={styles.instantBuy}>すぐ買える</span>}
       </>
     );
   } else {
