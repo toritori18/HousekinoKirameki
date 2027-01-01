@@ -15,7 +15,7 @@ describe('カードのデータ', () => {
   describe.each([
     { tier: 1, count: 40, cost: [3, 5], points: [0, 1] },
     { tier: 2, count: 30, cost: [5, 8], points: [1, 3] },
-    { tier: 3, count: 20, cost: [7, 14], points: [3, 5] },
+    { tier: 3, count: 20, cost: [7, 10], points: [3, 5] },
   ])('$tier段目', ({ tier, count, cost, points }) => {
     const cards = CARDS.filter((c) => c.tier === tier);
     const byColor = COLORS.map((color) => cards.filter((c) => c.color === color));
@@ -50,10 +50,10 @@ describe('カードのデータ', () => {
     });
   });
 
-  it('3段目のコストの合計の平均は 10.75', () => {
+  it('3段目のコストの合計の平均は 9.25', () => {
     const totals = CARDS.filter((c) => c.tier === 3).map(totalCost);
 
-    expect(totals.reduce((sum, n) => sum + n, 0) / totals.length).toBe(10.75);
+    expect(totals.reduce((sum, n) => sum + n, 0) / totals.length).toBe(9.25);
   });
 
   it('コストの各値は 0 以上の整数', () => {
