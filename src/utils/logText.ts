@@ -21,6 +21,13 @@ export type LogPart =
   | { token: TokenType; count?: number }
   | { card: { tier: Tier; color: Color; points: number } };
 
+/** 画面に出す記録の1行 */
+export interface LogRow {
+  /** まとめた最初の記録の番号。後ろに記録が足されても変わらないので、key にする */
+  key: number;
+  parts: LogPart[];
+}
+
 /**
  * パトロンの条件を文章にする
  * @param patron - パトロン
@@ -43,24 +50,56 @@ function describeCard(cardId: string | undefined): LogPart {
 }
 
 /**
+ * トークンの数を、宝石の並びにする。数の多い順、同じ数は色の順で、虹石は数にかかわらず最後
+ * @param counts - 種類ごとの数
+ * @returns 1以上の種類の、宝石と数の並び
+ */
+function describeTokens(counts: TokenCounts): LogPart[] {
+  const order = [...costColors(counts), ...(counts.rainbow > 0 ? (['rainbow'] as const) : [])];
+  return order.map((token) => ({ token, count: counts[token] }));
+}
+
+/**
+ * 続けて戻したトークンを、種類ごとに数える
+ * @param entries - 記録。戻した記録だけを数える
+ * @returns 種類ごとの戻した数
+ */
+function countDiscarded(entries: readonly LogEntryView[]): TokenCounts {
+  const counts: TokenCounts = {
+    ruby: 0,
+    sapphire: 0,
+    emerald: 0,
+    amethyst: 0,
+    jet: 0,
+    rainbow: 0,
+  };
+  // 1件の記録で1個戻している
+  for (const { action } of entries) {
+    // 型を絞り込むために、戻した記録かを確かめる
+    if (action.type === 'discard') {
+      counts[action.token] += 1;
+    }
+  }
+  return counts;
+}
+
+/**
  * 支払いを、買った文の「を」の後ろに続く並びにする
  * @param payment - 支払ったトークン
  * @returns 例: [紅玉]2[虹石]1で。何も支払っていなければ「ボーナスだけで」
  */
 function describePayment(payment: TokenCounts): LogPart[] {
-  // 虹石は数にかかわらず最後に出す
-  const paid = [...costColors(payment), ...(payment.rainbow > 0 ? (['rainbow'] as const) : [])];
-  return paid.length > 0
-    ? [...paid.map((token) => ({ token, count: payment[token] })), 'で']
-    : ['ボーナスだけで'];
+  const paid = describeTokens(payment);
+  return paid.length > 0 ? [...paid, 'で'] : ['ボーナスだけで'];
 }
 
 /**
  * 手そのものを並びにする（主語は含まない）
  * @param entry - 行動の記録
+ * @param entries - この行にまとめる記録（戻した数を数える）
  * @returns 文字と宝石の並び
  */
-function describeAction(entry: LogEntryView): LogPart[] {
+function describeAction(entry: LogEntryView, entries: readonly LogEntryView[]): LogPart[] {
   const { action } = entry;
   // 手の種類ごとに文章が異なる
   switch (action.type) {
@@ -83,7 +122,7 @@ function describeAction(entry: LogEntryView): LogPart[] {
     case 'pass':
       return ['パスしました'];
     case 'discard':
-      return [{ token: action.token, count: 1 }, 'を戻しました'];
+      return [...describeTokens(countDiscarded(entries)), 'を戻しました'];
     case 'choosePatron':
       return ['パトロンを選びました'];
   }
@@ -127,14 +166,54 @@ function joinText(parts: readonly LogPart[]): LogPart[] {
 }
 
 /**
- * 行動の記録を、日本語の文字と宝石の並びにする
+ * 1行ぶんの記録を、日本語の文字と宝石の並びにする
+ * @param entries - 1件の記録か、同じプレイヤーが続けて戻した記録
+ * @returns 文字と宝石の並び
+ */
+function describeEntries(entries: readonly LogEntryView[]): LogPart[] {
+  // パトロンの獲得は、まとめた最後の記録に付く
+  const last = entries[entries.length - 1];
+  return joinText([
+    `${playerName(last.player)}: `,
+    ...describeAction(last, entries),
+    ...describePatron(last.patronId),
+  ]);
+}
+
+/**
+ * 行動の記録1件を、日本語の文字と宝石の並びにする
  * @param entry - 見える状態の行動の記録
  * @returns 文字と宝石の並び
  */
 export function describeLogEntry(entry: LogEntryView): LogPart[] {
-  return joinText([
-    `${playerName(entry.player)}: `,
-    ...describeAction(entry),
-    ...describePatron(entry.patronId),
-  ]);
+  return describeEntries([entry]);
+}
+
+/**
+ * 画面に出す行を、新しい順に作る。同じプレイヤーが続けて戻した記録は1行にまとめる。
+ * 対局の記録そのものは変えない（手を打つときに記録の件数を使うため）
+ * @param log - 見える状態の行動の記録（古い順）
+ * @param limit - まとめた後の行の上限
+ * @returns 新しい順の行
+ */
+export function recentLogRows(log: readonly LogEntryView[], limit: number): LogRow[] {
+  const groups: { key: number; entries: LogEntryView[] }[] = [];
+  log.forEach((entry, index) => {
+    const previous = groups[groups.length - 1];
+    const head = previous?.entries[0];
+    // 直前の行が同じプレイヤーの戻した記録なら、足し込む
+    if (
+      entry.action.type === 'discard' &&
+      head?.action.type === 'discard' &&
+      head.player === entry.player
+    ) {
+      previous.entries.push(entry);
+    } else {
+      groups.push({ key: index, entries: [entry] });
+    }
+  });
+  return groups
+    .slice(-limit)
+    .reverse()
+    .map(({ key, entries }) => ({ key, parts: describeEntries(entries) }));
 }

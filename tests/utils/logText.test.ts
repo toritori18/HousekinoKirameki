@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CARDS } from '@/data/cards';
 import { PATRONS } from '@/data/patrons';
-import { describeLogEntry } from '@/utils/logText';
+import type { LogEntryView, TokenType } from '@/types/game';
+import { describeLogEntry, recentLogRows } from '@/utils/logText';
 import { tokens } from '@tests/engine/helpers';
 
 describe('describeLogEntry', () => {
@@ -109,5 +110,70 @@ describe('describeLogEntry', () => {
     });
 
     expect(parts).toEqual(['あなた: 予約していた', cardPart, 'をボーナスだけで買いました']);
+  });
+});
+
+describe('recentLogRows', () => {
+  /**
+   * トークンを1個戻した記録を作る
+   * @param token - 戻した種類
+   * @param player - 戻したプレイヤーの席
+   * @returns 記録
+   */
+  const discard = (token: TokenType, player = 0): LogEntryView => ({
+    player,
+    action: { type: 'discard', token },
+  });
+  const pass: LogEntryView = { player: 0, action: { type: 'pass' } };
+
+  it('続けて戻した記録は、数を足して1行にする', () => {
+    const rows = recentLogRows(
+      [discard('rainbow'), discard('jet'), discard('ruby'), discard('ruby')],
+      6
+    );
+
+    expect(rows).toEqual([
+      {
+        key: 0,
+        parts: [
+          'あなた: ',
+          { token: 'ruby', count: 2 },
+          { token: 'jet', count: 1 },
+          { token: 'rainbow', count: 1 },
+          'を戻しました',
+        ],
+      },
+    ]);
+  });
+
+  it('1個だけ戻した記録も1行になる', () => {
+    expect(recentLogRows([discard('jet')], 6)).toEqual([
+      { key: 0, parts: ['あなた: ', { token: 'jet', count: 1 }, 'を戻しました'] },
+    ]);
+  });
+
+  it('別のプレイヤーの戻しや、間に別の手があるときはまとめない', () => {
+    const rows = recentLogRows([discard('jet'), discard('jet', 1), pass, discard('jet')], 6);
+
+    expect(rows.map((row) => row.key)).toEqual([3, 2, 1, 0]);
+  });
+
+  it('最後に戻した記録のパトロンも出す', () => {
+    const rows = recentLogRows([discard('jet'), { ...discard('jet'), patronId: PATRONS[0].id }], 6);
+
+    expect(rows[0].parts).toEqual([
+      'あなた: ',
+      { token: 'jet', count: 2 },
+      'を戻しました（パトロン',
+      { token: 'ruby', count: 4 },
+      { token: 'emerald', count: 4 },
+      'を獲得）',
+    ]);
+  });
+
+  it('件数は、まとめた後の行で数え、新しい順に返す', () => {
+    const rows = recentLogRows([pass, pass, discard('jet'), discard('jet'), pass], 3);
+
+    expect(rows.map((row) => row.key)).toEqual([4, 2, 1]);
   });
 });

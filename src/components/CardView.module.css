@@ -55,28 +55,30 @@ button.card:disabled {
   display: flex;
   flex-direction: column;
   margin: auto calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
-  padding: var(--space-1);
+  padding: var(--space-1) 1px;
   background: var(--color-surface);
   border-top: 2px solid var(--color-border);
   border-radius: 0 0 var(--radius) var(--radius);
 }
 
 .costTitle {
+  padding-left: 3px;
   color: var(--color-muted);
   font-size: max(0.7em, 0.625rem);
 }
 
+/* 色の数にかかわらず横1列にする（折り返すとカードが高くなる） */
 .cost {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  justify-items: center;
-  gap: var(--space-1) 0;
+  display: flex;
+  justify-content: space-evenly;
 }
 
-/* 2列がカードの幅に収まり、隣の項目と離れて読める大きさにする */
+/* 4色がカードの幅に収まり、隣と離れて見える大きさにする。数は絵の下に置く */
 .cost > span {
-  --gem-size: 1.75em;
-  gap: 1px;
+  --gem-size: 1.45em;
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.1;
 }
 
 .ruby {
