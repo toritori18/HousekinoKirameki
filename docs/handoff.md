@@ -17,14 +17,18 @@ jev を使う部分には次の2つの係がいる（API キーがあるとき�
 
 1. 作業を中断・終了するとき、`/wrap` と打つ。
    「今日はここまで」「続きは明日」などと言えば Claude が `wrap` スキルを自動で呼ぶこともある。
-   メモが `.claude/handoff/<作業名>.md` に書かれる
+   メモが `.claude/handoff/<作業名>.md` に書かれる。
+   既存のメモを更新するときは、終わった項目や資料を見れば分かる項目を消し、
+   消した項目をユーザーに一覧で伝える
+   （基準は `.claude/skills/wrap/SKILL.md` の「見直しの基準」）
 2. Claude が「/clear で区切れます」と伝えたら、
    **ユーザーが手で `/clear` を打つ**（フックからは `/clear` を実行できない）
 3. 新しいセッションの開始時（startup / clear / compact）に、
    `handoff-list.ps1`（SessionStart フック）がメモの一覧（作業名 / 次の一手 / 更新日 / パス）を Claude に渡す。
    依頼が一覧の作業の続きなら、Claude が該当メモを読んでから着手する
 4. 作業が完了したら `/wrap done`。
-   メモが `.claude/handoff/archive/` へ移り、一覧に出なくなる
+   メモが `.claude/handoff/archive/` へ移り、一覧に出なくなる。
+   完了の記録として残すため、見直しで項目を消すことはしない
 
 ## メモの書式
 
