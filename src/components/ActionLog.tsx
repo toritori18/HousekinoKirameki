@@ -3,8 +3,8 @@ import { playerName, turnOrder } from '@/utils/labels';
 import { describeLogEntry } from '@/utils/logText';
 import styles from '@/components/ActionLog.module.css';
 
-/** 表示する記録の件数（本プロジェクトの決定。出典なし） */
-const VISIBLE_ENTRIES = 3;
+/** 表示する記録の件数。CPU 3体の行動と「戻した」記録を追えるようにする（本プロジェクトの決定。出典なし） */
+const VISIBLE_ENTRIES = 6;
 
 /** ActionLog の引数 */
 interface ActionLogProps {
