@@ -2,6 +2,7 @@ import GemToken from '@/components/GemToken';
 import { MAX_TOKENS, TOKEN_TYPES } from '@/engine';
 import type { TokenCounts, TokenType } from '@/types/game';
 import { GEM_NAMES } from '@/utils/labels';
+import { countTokens } from '@/utils/tokens';
 import styles from '@/components/DiscardDialog.module.css';
 
 /** DiscardDialog の引数 */
@@ -16,7 +17,7 @@ interface DiscardDialogProps {
  * @returns 要素
  */
 export default function DiscardDialog({ tokens, onDiscard }: DiscardDialogProps) {
-  const total = TOKEN_TYPES.reduce((sum, token) => sum + tokens[token], 0);
+  const total = countTokens(tokens);
 
   return (
     <div className={styles.overlay}>

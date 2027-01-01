@@ -6,6 +6,7 @@ import PointsBadge from '@/components/PointsBadge';
 import { MAX_RESERVED, MAX_TOKENS, TOKEN_TYPES, bonusOf, scoreOf } from '@/engine';
 import { COLORS, type PlayerViewPlayer } from '@/types/game';
 import type { CardTarget } from '@/types/ui';
+import { countTokens } from '@/utils/tokens';
 import styles from '@/components/PlayerPanel.module.css';
 
 /** PlayerPanel の引数 */
@@ -28,7 +29,7 @@ export default function PlayerPanel({
   onSelectTarget,
 }: PlayerPanelProps) {
   const bonus = bonusOf(player);
-  const tokenTotal = TOKEN_TYPES.reduce((sum, token) => sum + player.tokens[token], 0);
+  const tokenTotal = countTokens(player.tokens);
   const reserved = player.reserved ?? [];
 
   return (

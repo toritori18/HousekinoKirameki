@@ -49,6 +49,8 @@
 }
 
 .label {
-  min-width: 4.5rem;
+  /* 「トークン 10/10」が収まる幅にして、2つの行の宝石の絵の位置をそろえる */
+  min-width: 6.5rem;
+  white-space: nowrap;
   color: var(--color-muted);
 }
