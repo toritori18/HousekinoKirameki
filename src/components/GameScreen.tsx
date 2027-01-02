@@ -11,7 +11,7 @@ import { useGame } from '@/components/useGame';
 import { TIERS, actionKey } from '@/engine';
 import type { Action, Color } from '@/types/game';
 import { HUMAN_SEAT, type CardTarget, type GameConfig } from '@/types/ui';
-import { BOT_KIND_LABELS, cpuKindLabel, playerName } from '@/utils/labels';
+import { BOT_KIND_LABELS, playerName } from '@/utils/labels';
 import {
   buyAction,
   clickAction,
@@ -222,7 +222,7 @@ export default function GameScreen({ config, onRetry, onBackToStart }: GameScree
           <div className={styles.fallback} role="status">
             {fallbackSeats.map((seat) => (
               <p key={seat}>
-                {playerName(seat)}（{cpuKindLabel(config.botKinds[seat - 1], seat)}
+                {playerName(seat)}（{BOT_KIND_LABELS[config.botKinds[seat - 1]]}
                 ）は jev の判断を使えなかったため、{BOT_KIND_LABELS.heuristic}
                 CPUの手で代わりに打ちました。
               </p>
