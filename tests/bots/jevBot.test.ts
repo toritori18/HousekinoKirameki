@@ -6,7 +6,7 @@ import { chooseJevAction, needsJudgment } from '@/bots/jevBot';
 import { jevCandidates } from '@/bots/jevCandidates';
 import { chooseJevMove } from '@/bots/jevClient';
 import { JEV_MAX_CANDIDATES } from '@/bots/jevConstants';
-import { jevPreferenceOf, type JevJudgment } from '@/bots/jevTypes';
+import { JEV_PREFERENCES, jevPreferenceOf, type JevJudgment } from '@/bots/jevTypes';
 import {
   actionKey,
   applyAction,
@@ -154,9 +154,29 @@ describe('JevBot の判断', () => {
       expect(needsJudgment(view, legal)).toBe(false);
     }
   });
+});
 
-  it('席の順に好みを割り当てる', () => {
-    expect([1, 2, 3].map(jevPreferenceOf)).toEqual(['points', 'patron', 'disrupt']);
+describe('jevPreferenceOf', () => {
+  const seeds = Array.from({ length: 100 }, (_, i) => spreadSeed(i));
+  const assign = (seed: number) => [1, 2, 3].map((seat) => jevPreferenceOf(seed, seat));
+
+  it('同じシードなら同じ割り当てになる', () => {
+    for (const seed of seeds) {
+      expect(assign(seed)).toEqual(assign(seed));
+    }
+  });
+
+  it.each([1, 2, 3])('対局を重ねると、席%iに3つの好みがすべて出る', (seat) => {
+    const seen = new Set(seeds.map((seed) => jevPreferenceOf(seed, seat)));
+    expect(seen).toEqual(new Set(JEV_PREFERENCES));
+  });
+
+  it('同じ対局の jev 同士で、好みが重なることも重ならないこともある', () => {
+    // 席1・2の好みが同じかどうか
+    const same = new Set(
+      seeds.map((seed) => jevPreferenceOf(seed, 1) === jevPreferenceOf(seed, 2))
+    );
+    expect(same).toEqual(new Set([true, false]));
   });
 });
 

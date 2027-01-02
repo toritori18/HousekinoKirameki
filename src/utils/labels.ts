@@ -1,4 +1,3 @@
-import { jevPreferenceOf, type JevPreference } from '@/bots/jevTypes';
 import type { TokenType } from '@/types/game';
 import { HUMAN_SEAT, type CpuKind } from '@/types/ui';
 
@@ -29,32 +28,13 @@ export const BOT_KIND_LABELS: Readonly<Record<CpuKind, string>> = {
   jev: 'jev',
 };
 
-/** jev の CPU の好みの表示名 */
-export const JEV_PREFERENCE_LABELS: Readonly<Record<JevPreference, string>> = {
-  points: '点数重視',
-  patron: 'パトロン重視',
-  disrupt: '妨害重視',
-};
-
 /** CPU の強さの説明 */
 export const BOT_KIND_DESCRIPTIONS: Readonly<Record<CpuKind, string>> = {
   random: '打てる手の中から、でたらめに1つ選びます。',
   heuristic:
     '決まった手順で考えます。勝てるカードがあれば買い、相手が勝ちそうならそのカードを予約して邪魔し、点数とパトロンにつながるカードをねらいます。',
-  jev: '判断専用の AI「jev」に、今は点を取る局面か、どのカードがよいかを聞いて考えます。勝てる購入や邪魔などは「強い」と同じです。席ごとに好みが違います（CPU1 は点数重視、CPU2 はパトロン重視、CPU3 は妨害重視）。対局の状態を外部のサービスに送るので、ネットワーク接続が必要です。「強い」より強いとは、まだ確かめられていません。',
+  jev: '判断専用の AI「jev」に、今は点を取る局面か、どのカードがよいかを聞いて考えます。勝てる購入や邪魔などは「強い」と同じです。対局の状態を外部のサービスに送るので、ネットワーク接続が必要です。「強い」より強いとは、まだ確かめられていません。',
 };
-
-/**
- * CPU の種類の表示名。jev は席で決まる好みも付ける
- * @param kind - CPU の種類
- * @param seat - CPU の席の番号
- * @returns 表示名
- */
-export function cpuKindLabel(kind: CpuKind, seat: number): string {
-  return kind === 'jev'
-    ? `${BOT_KIND_LABELS.jev}・${JEV_PREFERENCE_LABELS[jevPreferenceOf(seat)]}`
-    : BOT_KIND_LABELS[kind];
-}
 
 /**
  * 席の番号を表示名にする

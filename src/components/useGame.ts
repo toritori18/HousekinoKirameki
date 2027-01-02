@@ -97,7 +97,7 @@ export function useGame({ botKinds, seed }: GameConfig): Game {
           view: getPlayerView(state, seat),
           legal: legalActions(state),
           rng,
-          preference: jevPreferenceOf(seat),
+          preference: jevPreferenceOf(seed, seat),
           signal: controller.signal,
           delayMs: CPU_DELAY_MS,
         });
@@ -121,7 +121,7 @@ export function useGame({ botKinds, seed }: GameConfig): Game {
       });
     }, CPU_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [state, botKinds, rng]);
+  }, [state, botKinds, seed, rng]);
 
   const view = useMemo(() => getPlayerView(state, HUMAN_SEAT), [state]);
   const legalKeys = useMemo(
