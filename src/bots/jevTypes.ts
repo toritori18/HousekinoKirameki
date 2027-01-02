@@ -8,8 +8,6 @@ export type JevPreference = (typeof JEV_PREFERENCES)[number];
 
 /** jev の評価値。サーバーが検査して返す */
 export interface JevJudgment {
-  /** 今は点を取りに行く局面である確率（0〜1） */
-  phase: number;
   /** カード ID ごとの、今ねらう価値（0〜3） */
   fits: Readonly<Record<string, number>>;
 }
@@ -34,4 +32,21 @@ export function jevPreferenceOf(seed: number, seat: number): JevPreference {
     index = rng.int(JEV_PREFERENCES.length);
   }
   return JEV_PREFERENCES[index];
+}
+
+/** 先読みの乱数のシードを、対局と CPU の手の乱数からずらす定数（任意の値。出典なし） */
+const LOOKAHEAD_SEED_MASK = 0x6a09e667;
+
+/** 手番の数を32ビット全体に散らすために掛ける奇数（任意の値。出典なし） */
+const LOOKAHEAD_SEED_MULTIPLIER = 2654435761;
+
+/**
+ * 対局のシードと手番の数から、先読みの乱数のシードを作る。
+ * 小さい値が続くシードは乱数の最初の出力が偏るので、手番の数を散らしてから混ぜる
+ * @param seed - 対局のシード
+ * @param turnCount - 終わった手番の数
+ * @returns 32ビット符号なし整数
+ */
+export function lookaheadSeedOf(seed: number, turnCount: number): number {
+  return (seed ^ LOOKAHEAD_SEED_MASK ^ Math.imul(turnCount + 1, LOOKAHEAD_SEED_MULTIPLIER)) >>> 0;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nextFallbackSeats } from '@/utils/fallback';
 
-describe('代わりに打った知らせを出す席', () => {
+describe('jev の判断を使わずに打った知らせを出す席', () => {
   it('失敗した席を足し、二重には足さない', () => {
     expect(nextFallbackSeats([], 2, 'failed')).toEqual([2]);
     expect(nextFallbackSeats([2], 2, 'failed')).toEqual([2]);

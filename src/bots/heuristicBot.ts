@@ -14,20 +14,20 @@ import {
 } from '@/types/game';
 
 /** 買うカードの価値での、点数の重み */
-const BUY_POINT_WEIGHT = 3;
+export const BUY_POINT_WEIGHT = 3;
 /** 目標のカードの評価での、パトロンへの寄与の重み */
-const TARGET_PATRON_WEIGHT = 0.5;
+export const TARGET_PATRON_WEIGHT = 0.5;
 /** 0点でパトロンに寄与しないカードも、評価が 0 にならないようにする値 */
-const BASE_VALUE = 1;
-const TARGET_BASE_VALUE = 0.5;
+export const BASE_VALUE = 1;
+export const TARGET_BASE_VALUE = 0.5;
 /** 相手がいまの持ち物で買える（先に買われそうな）場のカードの、目標の評価に掛ける値（独自の値。出典なし） */
 export const RIVAL_FACTOR = 0.5;
 /** 置き場の残りでまかなえない宝石1個を、目標の評価の分母に足す重み（独自の値。出典なし） */
-const BLOCKED_GEM_WEIGHT = 1;
+export const BLOCKED_GEM_WEIGHT = 1;
 /** 早めに予約するカードの、点数の下限（独自の値。出典なし） */
-const EARLY_RESERVE_MIN_POINTS = 3;
+export const EARLY_RESERVE_MIN_POINTS = 3;
 /** 早めに予約するカードの、自分の不足数の上限（独自の値。出典なし） */
-const EARLY_RESERVE_MAX_SHORTFALL = 3;
+export const EARLY_RESERVE_MAX_SHORTFALL = 3;
 
 /** 買う手 */
 export type BuyAction = Extract<Action, { type: 'buy' }>;

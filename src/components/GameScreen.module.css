@@ -43,7 +43,7 @@
   cursor: pointer;
 }
 
-/* jev の代わりに強いCPUの手で打ったことの知らせ */
+/* jev の判断を使わずに打ったことの知らせ */
 .fallback p {
   margin: 0;
   color: var(--color-accent);

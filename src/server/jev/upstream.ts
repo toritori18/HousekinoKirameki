@@ -80,15 +80,14 @@ function numberIn(value: unknown, max: number): number | null {
  */
 function parseAnswers(answers: unknown, fitIds: Record<string, string>): JevJudgment | null {
   const source = record(answers);
-  const phase = numberIn(record(source.phase).noul, 1);
   const fits = Object.entries(fitIds).map(
     ([name, id]) => [id, numberIn(record(source[name]).score, JEV_FIT_MAX)] as const
   );
   // 一部だけの回答は使わない
-  if (phase === null || !fits.every((entry): entry is [string, number] => entry[1] !== null)) {
+  if (!fits.every((entry): entry is [string, number] => entry[1] !== null)) {
     return null;
   }
-  return { phase, fits: Object.fromEntries(fits) };
+  return { fits: Object.fromEntries(fits) };
 }
 
 /**

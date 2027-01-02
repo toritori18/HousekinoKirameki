@@ -40,7 +40,7 @@ async function readBody(req: NextApiRequest): Promise<string | null> {
 /**
  * POST /api/jev
  * @param req - 本文は { view, preference }
- * @param res - 成功したら { phase, fits }、失敗したら { error }
+ * @param res - 成功したら { fits }、失敗したら { error }
  */
 export default async function handler(req: NextApiRequest, res: NextApiResponse): Promise<void> {
   // POST 以外は受け付けない

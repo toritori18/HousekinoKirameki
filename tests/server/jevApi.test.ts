@@ -87,13 +87,10 @@ function jevReplies(sent: { url: string; init: RequestInit }[] = []): typeof fet
   return async (url, init) => {
     sent.push({ url: String(url), init: init ?? {} });
     const { questions } = JSON.parse(String(init?.body)) as {
-      questions: Record<string, { type: string }>;
+      questions: Record<string, unknown>;
     };
     const answers = Object.fromEntries(
-      Object.entries(questions).map(([name, question]) => [
-        name,
-        question.type === 'noul' ? { noul: 0.7 } : { score: 2.5 },
-      ])
+      Object.keys(questions).map((name) => [name, { score: 2.5 }])
     );
     return new Response(
       JSON.stringify({ answers, usage: { input_tokens: 10, cost: 0.0001 }, extra: 'x' })
@@ -134,20 +131,19 @@ describe('POST /api/jev', () => {
     expect(result.status).toBe(200);
     const ids = jevCandidates(view).map(({ id }) => id);
     expect(result.body).toEqual({
-      phase: 0.7,
       fits: Object.fromEntries(ids.map((id) => [id, 2.5])),
     });
     expect(sent[0].url).toBe(`${BASE_URL}/v1/systemone`);
     expect(sent[0].init.headers).toMatchObject({ Authorization: `Bearer ${KEY}` });
     const body = JSON.parse(String(sent[0].init.body));
     expect(body.model).toBe('jev-1.16.0');
-    expect(Object.keys(body.questions)).toEqual(['phase', ...ids.map((_, i) => `fit${i + 1}`)]);
+    expect(Object.keys(body.questions)).toEqual(ids.map((_, i) => `fit${i + 1}`));
     expect(body.questions.fit1.instructions).toContain('patron-focused');
 
     const log = await logs();
     expect(JSON.parse(log.trim())).toMatchObject({
       model: 'jev-1.16.0',
-      questions: ids.length + 1,
+      questions: ids.length,
       result: 'ok',
       cost: 0.0001,
     });
