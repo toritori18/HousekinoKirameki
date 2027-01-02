@@ -1,7 +1,10 @@
 import { spreadSeed } from '@tests/bots/seeds';
+import { card, makeState, player, tokens } from '@tests/engine/helpers';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { heuristicBot } from '@/bots';
+import { LOOKAHEAD } from '@/bots/jevConstants';
 import { determinize, lookahead, lookaheadAsync } from '@/bots/lookahead';
+import * as playout from '@/bots/playout';
 import { CARDS } from '@/data/cards';
 import {
   actionKey,
@@ -11,7 +14,7 @@ import {
   getPlayerView,
   legalActions,
 } from '@/engine';
-import type { Card, GameState } from '@/types/game';
+import type { Action, Card, GameState } from '@/types/game';
 
 /** 何手か進めて、手番でない相手が予約を持っている状態にする */
 function midGame(): GameState {
@@ -53,6 +56,23 @@ const view = getPlayerView(state, state.currentPlayer);
 const legal = legalActions(state);
 const options = { seed: spreadSeed(5), budget: 100 };
 
+/**
+ * 互いに14点で、1点の札を先に買った方が勝つ局面の、その札を買う手と宝石を取る手
+ * @returns 見える状態と2つの手
+ */
+function decisiveTurn() {
+  const almost = () =>
+    player({
+      cards: [card('scored', { points: 14, color: 'jet' })],
+      tokens: tokens({ sapphire: 3 }),
+    });
+  const decisive = makeState({ players: [almost(), almost()] });
+  decisive.board[0][0] = card('win', { points: 1 });
+  const buy: Action = { type: 'buy', source: 'board', tier: 1, slot: 0 };
+  const take = legalActions(decisive).find((action) => action.type === 'takeDifferent') as Action;
+  return { view: getPlayerView(decisive, 0), buy, take };
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -82,21 +102,43 @@ describe('determinize', () => {
 });
 
 describe('lookahead', () => {
-  it('4手以下の合法手を、評価値の高い順に返す', () => {
-    const finalists = lookahead(view, legal, options);
-    expect(finalists.length).toBeGreaterThan(0);
-    expect(finalists.length).toBeLessThanOrEqual(4);
-    const values = finalists.map(({ value }) => value);
+  it('合法手を、評価値の高い順に返す', () => {
+    const remaining = lookahead(view, legal, options);
+    expect(remaining.length).toBeGreaterThan(0);
+    const values = remaining.map(({ value }) => value);
     expect(values).toEqual([...values].sort((a, b) => b - a));
-    for (const { action } of finalists) {
+    for (const { action } of remaining) {
       expect(legal.map(actionKey)).toContain(actionKey(action));
     }
   });
 
-  it('候補が4手以下でも評価する', () => {
-    const finalists = lookahead(view, legal.slice(0, 2), options);
-    expect(finalists).toHaveLength(2);
-    expect(finalists.every(({ value }) => Number.isFinite(value))).toBe(true);
+  it('候補が1手なら、試し打ちせず value は 0', () => {
+    const playToEnd = vi.spyOn(playout, 'playToEnd');
+    expect(lookahead(view, legal.slice(0, 1), options)).toEqual([{ action: legal[0], value: 0 }]);
+    expect(playToEnd).not.toHaveBeenCalled();
+  });
+
+  it('差がはっきりした局面は、上限より前に1手に絞って終える', () => {
+    const playToEnd = vi.spyOn(playout, 'playToEnd');
+    const decisive = decisiveTurn();
+    const remaining = lookahead(decisive.view, [decisive.take, decisive.buy], { seed: 1 });
+    expect(remaining.map(({ action }) => action)).toEqual([decisive.buy]);
+    expect(playToEnd).toHaveBeenCalledTimes(2 * LOOKAHEAD.minSamples);
+  });
+
+  it('差が付かなくても、延べ回数の上限で止まる', () => {
+    const playToEnd = vi.spyOn(playout, 'playToEnd');
+    // 同じ手を2つ渡すと、同じ乱数で打つので差が付かない
+    const remaining = lookahead(view, [legal[0], legal[0]], { seed: 1, budget: 60 });
+    expect(remaining).toHaveLength(2);
+    expect(playToEnd).toHaveBeenCalledTimes(60);
+  });
+
+  it('同じシードなら同じ結果', () => {
+    const narrowed = { seed: spreadSeed(7), budget: 120 };
+    expect(lookahead(view, legal.slice(0, 3), narrowed)).toEqual(
+      lookahead(view, legal.slice(0, 3), narrowed)
+    );
   });
 
   it('見えない情報が違っても、同じ見える状態とシードなら同じ結果', () => {

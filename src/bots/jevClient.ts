@@ -51,7 +51,7 @@ export interface JevMoveOptions {
   preference: JevPreference;
   /** 先読みの乱数のシード */
   lookaheadSeed: number;
-  /** 先読みの回数（省略時は LOOKAHEAD.budget。テストで小さくする） */
+  /** 先読みの試し打ちの延べ回数の上限（省略時は LOOKAHEAD.budget。テストで小さくする） */
   budget?: number;
   /** 局面が変わったとき・対局をやめたときに中断する */
   signal: AbortSignal;
