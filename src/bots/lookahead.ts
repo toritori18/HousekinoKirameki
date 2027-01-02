@@ -23,9 +23,21 @@ export interface ScoredAction {
 export interface LookaheadOptions {
   /** 作り直しと試し打ちの乱数のシード（対局の乱数は使わない） */
   seed: number;
-  /** 試し打ちの回数の目安（省略時は LOOKAHEAD.budget） */
+  /** 試し打ちの延べ回数の上限（省略時は LOOKAHEAD.budget） */
   budget?: number;
 }
+
+/** 候補の手ごとの試し打ちの記録 */
+interface Candidate {
+  action: Action;
+  /** 試し打ちの評価値（回の順。候補の間で同じ位置は同じ作り直し） */
+  values: number[];
+  /** values の合計 */
+  sum: number;
+}
+
+/** 手を外すかの判定で、浮動小数の誤差を許す幅 */
+const FLOAT_TOLERANCE = 1e-9;
 
 /**
  * 見えない札（山札と相手の予約）を、見える情報だけからランダムに作り直す。
@@ -115,12 +127,62 @@ function tryAction(state: GameState, action: Action, me: number, seed: number): 
 }
 
 /**
+ * 残った候補すべてを、同じ作り直し・同じ乱数で LOOKAHEAD.roundSamples 回ずつ試し打ちする
+ * @param view - 手番のプレイヤーから見える状態
+ * @param candidates - 残った候補（記録を書き足す）
+ * @param rng - 作り直しとシードを引く乱数
+ */
+function* playRound(view: PlayerView, candidates: Candidate[], rng: Rng): Generator<void, void> {
+  // 決めた回数を打つ
+  for (let i = 0; i < LOOKAHEAD.roundSamples; i++) {
+    const state = determinize(view, rng);
+    const playoutSeed = rng.int(2 ** 31) + 1;
+    // 候補ごとに試し打ちする
+    for (const candidate of candidates) {
+      const value = tryAction(state, candidate.action, view.me, playoutSeed);
+      candidate.values.push(value);
+      candidate.sum += value;
+      yield;
+    }
+  }
+}
+
+/**
+ * 1位の手より見込みが低いと言えるかを、同じ回どうしの差（対の差）で調べる
+ * @param best - 合計が最大の候補
+ * @param other - 比べる候補（試し打ちの回数は best と同じで2以上）
+ * @returns 差の平均が、標準誤差の LOOKAHEAD.dropStandardErrors 倍を超えれば true
+ */
+function isClearlyWorse(best: Candidate, other: Candidate): boolean {
+  const n = best.values.length;
+  const mean = (best.sum - other.sum) / n;
+  let squares = 0;
+  // 差の平均からのずれを足し込む
+  for (let i = 0; i < n; i++) {
+    squares += (best.values[i] - other.values[i] - mean) ** 2;
+  }
+  const standardError = Math.sqrt(squares / n / (n - 1));
+  return mean > LOOKAHEAD.dropStandardErrors * standardError + FLOAT_TOLERANCE;
+}
+
+/**
+ * 見込みの低い候補を外す
+ * @param candidates - 候補（1つ以上）
+ * @returns 残る候補（順番は変えない）
+ */
+function dropWeak(candidates: Candidate[]): Candidate[] {
+  // 合計が同じなら、先の手を1位にする
+  const best = candidates.reduce((top, next) => (next.sum > top.sum ? next : top));
+  return candidates.filter((candidate) => !isClearlyWorse(best, candidate));
+}
+
+/**
  * 先読みの本体。1回の試し打ちごとに yield するので、呼び出し側が途中で止めたり待ったりできる。
- * 回ごとに残った候補を同じ作り直し・同じ乱数で比べ、4手以下になった回で終える
+ * 残った候補を同じ作り直し・同じ乱数で比べながら外し、1手になるか延べ回数が上限に達したら終える
  * @param view - 手番のプレイヤーから見える状態（phase は action）
  * @param legal - 合法手（1つ以上）
- * @param options - シードと回数
- * @returns 最後の回に残った手（評価値の高い順）
+ * @param options - シードと回数の上限
+ * @returns 残った手（評価値の高い順）。候補が最初から1手なら、試し打ちせず value は 0
  */
 function* lookaheadSteps(
   view: PlayerView,
@@ -128,42 +190,33 @@ function* lookaheadSteps(
   { seed, budget = LOOKAHEAD.budget }: LookaheadOptions
 ): Generator<void, ScoredAction[]> {
   const rng = createRng(seed);
-  let entries = candidateActions(legal).map((action) => ({ action, sum: 0, count: 0, value: 0 }));
-  let rounds = 1;
-  // 半分ずつ外して、決めた数以下になるまでの回数を数える
-  for (let size = entries.length; size > LOOKAHEAD.finalists; size = Math.ceil(size / 2)) {
-    rounds++;
-  }
-  // 最後の回まで
-  for (let round = 1; ; round++) {
-    const samples = Math.max(1, Math.floor(budget / rounds / entries.length));
-    // 1つの作り直しと乱数を、残った候補すべてで使う
-    for (let i = 0; i < samples; i++) {
-      const state = determinize(view, rng);
-      const playoutSeed = rng.int(2 ** 31) + 1;
-      // 候補ごとに試し打ちする
-      for (const entry of entries) {
-        entry.sum += tryAction(state, entry.action, view.me, playoutSeed);
-        entry.count++;
-        entry.value = entry.sum / entry.count;
-        yield;
-      }
+  let candidates: Candidate[] = candidateActions(legal).map((action) => ({
+    action,
+    values: [],
+    sum: 0,
+  }));
+  let played = 0;
+  // 比べる相手が無くなるか、上限に達するまで
+  while (candidates.length > 1 && played < budget) {
+    yield* playRound(view, candidates, rng);
+    played += LOOKAHEAD.roundSamples * candidates.length;
+    // 回数が少ないうちは、差を判定しない
+    if (candidates[0].values.length >= LOOKAHEAD.minSamples) {
+      candidates = dropWeak(candidates);
     }
-    entries.sort((a, b) => b.value - a.value);
-    // 最後の回の結果を返す
-    if (round === rounds) {
-      return entries.map(({ action, value }) => ({ action, value }));
-    }
-    entries = entries.slice(0, Math.ceil(entries.length / 2));
   }
+  // 残った候補の回数は同じなので、合計の順が平均の順になる
+  return candidates
+    .sort((a, b) => b.sum - a.sum)
+    .map(({ action, values, sum }) => ({ action, value: sum / Math.max(1, values.length) }));
 }
 
 /**
  * 先読みを一度に計算する（テストと対局のシミュレーション用）
  * @param view - 手番のプレイヤーから見える状態（phase は action）
  * @param legal - 合法手（1つ以上）
- * @param options - シードと回数
- * @returns 最後の回に残った手（評価値の高い順）
+ * @param options - シードと回数の上限
+ * @returns 残った手（評価値の高い順）
  */
 export function lookahead(
   view: PlayerView,
@@ -183,8 +236,8 @@ export function lookahead(
  * 画面を固めないように、一定の時間ごとに処理を返しながら先読みする。結果は lookahead と同じ
  * @param view - 手番のプレイヤーから見える状態（phase は action）
  * @param legal - 合法手（1つ以上）
- * @param options - シード・回数・中断の合図
- * @returns 最後の回に残った手（評価値の高い順）。中断されたら null
+ * @param options - シード・回数の上限・中断の合図
+ * @returns 残った手（評価値の高い順）。中断されたら null
  */
 export async function lookaheadAsync(
   view: PlayerView,

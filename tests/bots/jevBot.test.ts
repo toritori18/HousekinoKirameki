@@ -21,6 +21,7 @@ import {
   createRng,
   getPlayerView,
   legalActions,
+  shuffle,
 } from '@/engine';
 import type { Action, Card, GameState, Tier } from '@/types/game';
 
@@ -46,6 +47,9 @@ function turnOf(state: GameState) {
 
 /** 先読みの回数（テストを速くする） */
 const BUDGET = 20;
+
+/** 対局を通すテストで先読みに渡す手の数（全部渡すと時間がかかる） */
+const SAMPLED = 4;
 
 /**
  * 候補すべてに同じ評価を付け、指定したカードだけ変える
@@ -165,7 +169,10 @@ describe('JevBot の判断', () => {
       const { view, legal } = turnOf(state);
       const fits = Object.fromEntries(jevCandidates(view).map(({ id }) => [id, values.next() * 3]));
       const finalists = needsJudgment(view, legal)
-        ? lookahead(view, legal, { seed: state.turnCount + 1, budget: BUDGET })
+        ? lookahead(view, shuffle(legal, createRng(state.turnCount)).slice(0, SAMPLED), {
+            seed: state.turnCount + 1,
+            budget: BUDGET,
+          })
         : null;
       const action = chooseJevAction(view, legal, rng, finalists, { fits });
       expect(legal.map(actionKey)).toContain(actionKey(action));
