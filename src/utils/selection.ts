@@ -147,3 +147,13 @@ export function clickAction({
   }
   return getPayment(player, card)?.rainbow === 0 ? buy : null;
 }
+
+/**
+ * 予約しても虹石がもらえないことを知らせるかを調べる
+ * @param canReserve - 人間が行動を選べて、予約できるなら true
+ * @param rainbowSupply - 置き場の虹石の数
+ * @returns 知らせるなら true
+ */
+export function reservesWithoutRainbow(canReserve: boolean, rainbowSupply: number): boolean {
+  return canReserve && rainbowSupply === 0;
+}

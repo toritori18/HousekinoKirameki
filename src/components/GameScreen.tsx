@@ -17,6 +17,7 @@ import {
   clickAction,
   isSelectionComplete,
   reserveAction,
+  reservesWithoutRainbow,
   selectionToAction,
   toggleGem,
 } from '@/utils/selection';
@@ -36,7 +37,7 @@ interface GameScreenProps {
  * @returns 要素
  */
 export default function GameScreen({ config, onRetry, onBackToStart }: GameScreenProps) {
-  const { view, legalKeys, result, act, canUndo, undo, fallbackSeats } = useGame(config);
+  const { view, legalKeys, result, act, canUndo, undo, fallbackSeats, logNotice } = useGame(config);
   const [selectedGems, setSelectedGems] = useState<Color[]>([]);
   const [target, setTarget] = useState<CardTarget | null>(null);
   /** 「予約する」を先に押して、予約するカードを選んでいる最中か */
@@ -228,47 +229,56 @@ export default function GameScreen({ config, onRetry, onBackToStart }: GameScree
             ))}
           </div>
 
-          <div className={styles.controls}>
-            {result && resultClosed && (
-              // 閉じた直後もキーボードで開き直せるように、フォーカスを移す
+          <div className={styles.actions}>
+            <div className={styles.controls}>
+              {result && resultClosed && (
+                // 閉じた直後もキーボードで開き直せるように、フォーカスを移す
+                <button
+                  type="button"
+                  className={styles.showResult}
+                  autoFocus
+                  onClick={() => setResultClosed(false)}
+                >
+                  結果を見る
+                </button>
+              )}
+              {/* 完成した選択はすぐ獲得するので、出るのは置き場の色が足りず、少なく取れる場面だけ */}
+              {isLegal(takeAction) && (
+                <button type="button" onClick={() => perform(takeAction)}>
+                  取る
+                </button>
+              )}
+              <button type="button" disabled={!isLegal(buy)} onClick={() => perform(buy)}>
+                買う
+              </button>
               <button
                 type="button"
-                className={styles.showResult}
-                autoFocus
-                onClick={() => setResultClosed(false)}
+                aria-pressed={target ? undefined : reserving}
+                disabled={target ? !isLegal(reserve) : !canStartReserve}
+                onClick={pressReserve}
               >
-                結果を見る
+                {reserving ? '予約するカードを選択中' : '予約する'}
               </button>
-            )}
-            {/* 完成した選択はすぐ獲得するので、出るのは置き場の色が足りず、少なく取れる場面だけ */}
-            {isLegal(takeAction) && (
-              <button type="button" onClick={() => perform(takeAction)}>
-                取る
+              <button
+                type="button"
+                disabled={selectedGems.length === 0 && target === null && !reserving}
+                onClick={clearSelection}
+              >
+                選択を解除
               </button>
-            )}
-            <button type="button" disabled={!isLegal(buy)} onClick={() => perform(buy)}>
-              買う
-            </button>
-            <button
-              type="button"
-              aria-pressed={target ? undefined : reserving}
-              disabled={target ? !isLegal(reserve) : !canStartReserve}
-              onClick={pressReserve}
-            >
-              {reserving ? '予約するカードを選択中' : '予約する'}
-            </button>
-            <button
-              type="button"
-              disabled={selectedGems.length === 0 && target === null && !reserving}
-              onClick={clearSelection}
-            >
-              選択を解除
-            </button>
-            {isLegal({ type: 'pass' }) && (
-              <button type="button" onClick={() => perform({ type: 'pass' })}>
-                パス
-              </button>
-            )}
+              {isLegal({ type: 'pass' }) && (
+                <button type="button" onClick={() => perform({ type: 'pass' })}>
+                  パス
+                </button>
+              )}
+            </div>
+
+            {/* 読み上げられるように、空でも要素は残す */}
+            <div className={styles.notice} role="status">
+              {reservesWithoutRainbow(canAct && canStartReserve, view.supply.rainbow) && (
+                <p>虹石が残っていないため、予約しても虹石はもらえません。</p>
+              )}
+            </div>
           </div>
 
           <PlayerPanel
@@ -294,6 +304,7 @@ export default function GameScreen({ config, onRetry, onBackToStart }: GameScree
           ranking={result}
           players={view.players}
           botKinds={config.botKinds}
+          logNotice={logNotice}
           onRetry={onRetry}
           onBackToStart={onBackToStart}
           onClose={() => setResultClosed(true)}

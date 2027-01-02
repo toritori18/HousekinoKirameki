@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { BOT_SEED_MASK, createBot } from '@/bots';
 import { chooseJevMove } from '@/bots/jevClient';
 import { jevPreferenceOf, lookaheadSeedOf } from '@/bots/jevTypes';
@@ -7,47 +7,16 @@ import {
   CPU_DELAY_MS,
   GAME_PLAYER_COUNT,
   actionKey,
-  applyAction,
   createGame,
   createRng,
   getPlayerView,
   getResult,
   legalActions,
 } from '@/engine';
-import type { Action, GameState, PlayerView, Ranking } from '@/types/game';
+import type { Action, PlayerView, Ranking } from '@/types/game';
 import { HUMAN_SEAT, type GameConfig } from '@/types/ui';
-import { nextUndoPoint } from '@/utils/undo';
-
-/** reducer が持つ値 */
-interface Session {
-  game: GameState;
-  /** 「取る前に戻る」の戻り先。戻れないときは null */
-  undoPoint: GameState | null;
-}
-
-/** reducer に渡す操作。step は手を決めたときの記録の件数 */
-type Operation = { type: 'move'; step: number; action: Action } | { type: 'undo' };
-
-/**
- * 手の適用と取り消しを行う。手を決めたあとに状態が進んでいた場合は、二重に打たないように無視する
- * @param session - 今の値
- * @param operation - 操作
- * @returns 新しい値
- * @throws Error - 合法手でないとき
- */
-function gameReducer(session: Session, operation: Operation): Session {
-  const { game, undoPoint } = session;
-  // 戻り先が無ければ何もしない（ボタンを続けて押しても1回分しか戻らない）
-  if (operation.type === 'undo') {
-    return undoPoint ? { game: undoPoint, undoPoint: null } : session;
-  }
-  // 同じ局面に向けた2つ目以降の手は捨てる
-  if (operation.step !== game.log.length) {
-    return session;
-  }
-  const next = applyAction(game, operation.action);
-  return { game: next, undoPoint: nextUndoPoint(game, operation.action, next, undoPoint) };
-}
+import { gameLogNotice, saveGameLog } from '@/utils/gameLog';
+import { gameReducer, type Session } from '@/utils/session';
 
 /** 画面に渡す情報。山札の中身などが漏れないように、対局の状態そのものは渡さない */
 interface Game {
@@ -65,6 +34,8 @@ interface Game {
   undo: () => void;
   /** jev への直近の問い合わせや手の計算が失敗して、jev の判断を使わずに打った CPU の席 */
   fallbackSeats: readonly number[];
+  /** 対局の記録を保存した結果の知らせ。対局中と保存を待つ間は空文字 */
+  logNotice: string;
 }
 
 /**
@@ -76,11 +47,20 @@ export function useGame({ botKinds, seed }: GameConfig): Game {
   const [session, dispatch] = useReducer(gameReducer, seed, (initialSeed): Session => ({
     game: createGame({ playerCount: GAME_PLAYER_COUNT, seed: initialSeed }),
     undoPoint: null,
+    moves: [],
   }));
   const state = session.game;
   // 対局の間、同じ乱数列を使い続ける
   const [rng] = useState(() => createRng(seed ^ BOT_SEED_MASK));
   const [fallbackSeats, setFallbackSeats] = useState<readonly number[]>([]);
+  const [startedAt] = useState(() => Date.now());
+  /** 対局の記録の保存の結果。終わるまでは null */
+  const [savedLog, setSavedLog] = useState<{ file: string | null } | null>(null);
+  /**
+   * 対局の開始からの経過ミリ秒（端末の時計が戻っても負にしない）
+   * @returns 経過ミリ秒
+   */
+  const elapsed = useCallback(() => Math.max(0, Date.now() - startedAt), [startedAt]);
 
   useEffect(() => {
     // 対局の終了後と人間の手番では、CPU は動かない
@@ -107,7 +87,13 @@ export function useGame({ botKinds, seed }: GameConfig): Game {
           return;
         }
         setFallbackSeats((seats) => nextFallbackSeats(seats, seat, move.jev));
-        dispatch({ type: 'move', step: state.log.length, action: move.action });
+        dispatch({
+          type: 'move',
+          step: state.log.length,
+          action: move.action,
+          at: elapsed(),
+          jev: move.jev,
+        });
       };
       void play();
       return () => controller.abort();
@@ -119,10 +105,32 @@ export function useGame({ botKinds, seed }: GameConfig): Game {
         type: 'move',
         step: state.log.length,
         action: createBot(kind).chooseAction(view, legalActions(state), rng),
+        at: elapsed(),
       });
     }, CPU_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [state, botKinds, seed, rng]);
+  }, [state, botKinds, seed, rng, elapsed]);
+
+  const ended = state.phase === 'ended';
+  const { moves } = session;
+  // 終局したら記録を送る。同じ対局を2回送っても、サーバーは同じファイルに書く
+  useEffect(() => {
+    // 途中の対局は保存しない
+    if (!ended) {
+      return;
+    }
+    // 画面を離れた後の応答は無視する（送信は中断しない）
+    let active = true;
+    void saveGameLog({ seed, botKinds, startedAt, moves }).then((file) => {
+      // まだこの対局の画面にいるときだけ知らせる
+      if (active) {
+        setSavedLog({ file });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [ended, seed, botKinds, startedAt, moves]);
 
   const view = useMemo(() => getPlayerView(state, HUMAN_SEAT), [state]);
   const legalKeys = useMemo(
@@ -134,9 +142,11 @@ export function useGame({ botKinds, seed }: GameConfig): Game {
     view,
     legalKeys,
     result: state.phase === 'ended' ? getResult(state) : null,
-    act: (action: Action) => dispatch({ type: 'move', step: state.log.length, action }),
+    act: (action: Action) =>
+      dispatch({ type: 'move', step: state.log.length, action, at: elapsed() }),
     canUndo: session.undoPoint !== null,
     undo: () => dispatch({ type: 'undo' }),
     fallbackSeats,
+    logNotice: savedLog ? gameLogNotice(savedLog.file) : '',
   };
 }
