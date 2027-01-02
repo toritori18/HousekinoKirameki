@@ -25,8 +25,11 @@
 }
 
 /* 下の自分の欄を、操作ボタンから離す（列の gap と合わせて --space-4 ぶん） */
-.controls {
+.actions {
   margin-bottom: calc(var(--space-4) - var(--space-2));
+}
+
+.controls {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -43,8 +46,9 @@
   cursor: pointer;
 }
 
-/* jev の判断を使わずに打ったことの知らせ */
-.fallback p {
+/* jev の判断を使わずに打ったことと、予約しても虹石がもらえないことの知らせ */
+.fallback p,
+.notice p {
   margin: 0;
   color: var(--color-accent);
   font-size: 0.85rem;
@@ -53,4 +57,9 @@
 /* 読み上げの対象にするため空でも残し、列の gap の分だけ詰める */
 .fallback:empty {
   margin-top: calc(-1 * var(--space-2));
+}
+
+/* 操作ボタンのすぐ下に出す */
+.notice p {
+  margin-top: var(--space-2);
 }

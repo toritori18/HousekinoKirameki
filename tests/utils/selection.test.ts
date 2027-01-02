@@ -7,6 +7,7 @@ import {
   clickAction,
   isSelectionComplete,
   reserveAction,
+  reservesWithoutRainbow,
   selectionToAction,
   toggleGem,
 } from '@/utils/selection';
@@ -158,5 +159,13 @@ describe('clickAction', () => {
 
     expect(click(board, full, true)).toBeNull();
     expect(click(deck, full, true)).toBeNull();
+  });
+});
+
+describe('reservesWithoutRainbow', () => {
+  it('予約できて、置き場に虹石が無いときだけ知らせる', () => {
+    expect(reservesWithoutRainbow(true, 0)).toBe(true);
+    expect(reservesWithoutRainbow(true, 1)).toBe(false);
+    expect(reservesWithoutRainbow(false, 0)).toBe(false);
   });
 });
