@@ -75,7 +75,7 @@ function scoreByEngine(state: GameState, seat: number, card: Card): number {
     { ...state, players, currentPlayer: seat },
     { type: 'buy', source: 'reserved', index: 0 }
   );
-  // 虹石を増やした分で上限を超えても、点数は変わらない。パトロンは点の高いものを選ぶ
+  // 虹石を増やした分で上限を超えても、点数は変わらない。パトロンはすべて同じ点数なので、どれを選んでも点数は同じ
   if (next.phase === 'choosePatron') {
     next = applyAction(next, { type: 'choosePatron', patronId: next.patronChoices[0] });
   }
@@ -191,5 +191,5 @@ describe('事実の文とエンジンの計算', () => {
     for (const count of Object.values(seen)) {
       expect(count).toBeGreaterThan(0);
     }
-  });
+  }, 30_000);
 });

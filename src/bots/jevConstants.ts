@@ -1,17 +1,57 @@
 // JevBot の値。jev の検証（docs/jev-spike.md）の結果を見て決めた暫定値。出典なし
 
-/** jev の値を行動に変えるしきい値と重み。暫定値。出典なし */
+/** jev の値を行動に変えるしきい値。暫定値。出典なし */
 export const JEV_THRESHOLDS = {
-  /** 今は点を取る局面（phase の noul）がこの値を超えたら、点数を重く見る */
-  phaseYes: 0.6,
-  /** この値を下回ったら、点数を軽く見る。この値から phaseYes までは「判断なし」 */
-  phaseNo: 0.4,
-  /** 札の評価（fit の score）の差がこの値未満なら「判断なし」として、HeuristicBot の順位に従う */
+  /** 手の評価（fit の score）の差がこの値未満なら「判断なし」として、先読みの順位に従う */
   scoreGap: 0.3,
-  /** 点を取る局面のときに、札の点数に掛ける値 */
-  scorePointWeight: 2,
-  /** ボーナスを増やす局面のときに、札の点数に掛ける値 */
-  buildPointWeight: 0.5,
+} as const;
+
+/** 先読み（試し打ち）の値。出典なし */
+export const LOOKAHEAD = {
+  /** 1手を決める試し打ちの回数の目安 */
+  budget: 1000,
+  /** 候補がこの数以下になった回で終える */
+  finalists: 4,
+  /** 評価値が1位からこの差以内の手を僅差とする。暫定値 */
+  closeGap: 0.03,
+  /** 続けて計算する時間の目安（ミリ秒）。超えたら画面の処理に譲る */
+  yieldMs: 30,
+  /** 試し打ちを打ち切る手番の数 */
+  maxTurns: 300,
+  /** 評価値に足す、点差1点の重み */
+  marginWeight: 0.02,
+  /** 評価値に数える点差の上限 */
+  marginCap: 10,
+} as const;
+
+/** 試し打ちの打ち方の係数。自動対局で調整した値。出典なし */
+export const PLAYOUT_POLICY = {
+  /** 終盤ほど点数を重くする量（重みは 1 + この値 × 最高点 ÷ 勝利の点数） */
+  latePointWeight: 1.814,
+  /** どの札にもある土台の値打ち */
+  baseValue: 0.49,
+  /** パトロンへの寄与の重み */
+  patronWeight: 0.068,
+  /** ほかの得点札への使い道の重み */
+  pointUseWeight: 0.138,
+  /** 支払う宝石1個の費用 */
+  gemCost: 0.072,
+  /** 値打ちの下限 */
+  minValue: 0.01,
+  /** 集める手間に足す値 */
+  effortOffset: 2.174,
+  /** 手間の指数 */
+  effortExponent: 1.605,
+  /** 置き場から集められない宝石の重み */
+  blockedWeight: 0.64,
+  /** 相手に買われそうな札の評価に掛ける値 */
+  rivalFactor: 0.445,
+  /** 早めに予約する札の、点数の下限 */
+  earlyReserveMinPoints: 1.465,
+  /** 早めに予約する札の、自分の不足数の上限 */
+  earlyReserveMaxShortfall: 3,
+  /** すぐ買える札の評価に掛ける値 */
+  buyableFactor: 0.708,
 } as const;
 
 /** jev に評価させる札の上限（予約の上限の3枚に、場の候補を足せる数）。暫定値。出典なし */

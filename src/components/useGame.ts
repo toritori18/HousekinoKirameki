@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useReducer, useState } from 'react';
 import { BOT_SEED_MASK, createBot } from '@/bots';
 import { chooseJevMove } from '@/bots/jevClient';
-import { jevPreferenceOf } from '@/bots/jevTypes';
+import { jevPreferenceOf, lookaheadSeedOf } from '@/bots/jevTypes';
 import { nextFallbackSeats } from '@/utils/fallback';
 import {
   CPU_DELAY_MS,
@@ -63,7 +63,7 @@ interface Game {
   canUndo: boolean;
   /** 宝石を取る前に戻る */
   undo: () => void;
-  /** jev への直近の問い合わせが失敗して、HeuristicBot の手で代わりに打った CPU の席 */
+  /** jev への直近の問い合わせや手の計算が失敗して、jev の判断を使わずに打った CPU の席 */
   fallbackSeats: readonly number[];
 }
 
@@ -98,6 +98,7 @@ export function useGame({ botKinds, seed }: GameConfig): Game {
           legal: legalActions(state),
           rng,
           preference: jevPreferenceOf(seed, seat),
+          lookaheadSeed: lookaheadSeedOf(seed, state.turnCount),
           signal: controller.signal,
           delayMs: CPU_DELAY_MS,
         });

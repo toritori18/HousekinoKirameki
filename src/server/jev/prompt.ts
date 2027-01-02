@@ -46,9 +46,6 @@ const FIT_LEVELS = [
   'Excellent: one of the very best things `me` can pursue now',
 ];
 
-const PHASE_QUESTION =
-  'Is this a point in the game where `me` should prioritize scoring points now, rather than buying cheap cards to build up bonuses?';
-
 /** 札と、文章の中で使う記号 */
 interface Labeled {
   label: string;
@@ -243,12 +240,14 @@ export function buildState(view: PlayerView): string {
 }
 
 /** jev への質問（System One API の形） */
-export type JevQuestion =
-  | { type: 'noul'; instructions: string }
-  | { type: 'score'; instructions: string; criteria: string[] };
+export interface JevQuestion {
+  type: 'score';
+  instructions: string;
+  criteria: string[];
+}
 
 /**
- * phase と、候補ごとの fit の質問を作る
+ * 候補ごとの fit の質問を作る
  * @param view - 見える状態
  * @param candidates - 評価させる札
  * @param preference - 好み
@@ -260,9 +259,7 @@ export function buildQuestions(
   preference: JevPreference
 ): { questions: Record<string, JevQuestion>; fitIds: Record<string, string> } {
   const labels = new Map(labelCards(view).map(({ label, card }) => [card.id, label]));
-  const questions: Record<string, JevQuestion> = {
-    phase: { type: 'noul', instructions: PHASE_QUESTION },
-  };
+  const questions: Record<string, JevQuestion> = {};
   const fitIds: Record<string, string> = {};
   candidates.forEach((card, i) => {
     const name = `fit${i + 1}`;

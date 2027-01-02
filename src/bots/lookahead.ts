@@ -1,0 +1,211 @@
+// JevBot の先読み。見えない札をランダムに作り直して候補の手を試し打ちし、見込みの低い手から外す。
+// 候補の絞り方は本プロジェクトで決めたもの（出典なし）。使う情報は PlayerView だけで、
+// 打ち切りは時間ではなく回数にして、同じシードなら同じ結果にする
+import { heuristicBot } from '@/bots/heuristicBot';
+import { LOOKAHEAD } from '@/bots/jevConstants';
+import { evaluate, playToEnd, toSimState } from '@/bots/playout';
+import { CARDS } from '@/data/cards';
+import { legalActions } from '@/engine/actions';
+import { applyAction } from '@/engine/apply';
+import { TIERS } from '@/engine/constants';
+import { createRng, shuffle, type Rng } from '@/engine/rng';
+import { getPlayerView } from '@/engine/view';
+import type { Action, Card, GameState, PlayerView } from '@/types/game';
+
+/** 先読みで評価した手 */
+export interface ScoredAction {
+  action: Action;
+  /** 試し打ちの評価値の平均 */
+  value: number;
+}
+
+/** 先読みの引数 */
+export interface LookaheadOptions {
+  /** 作り直しと試し打ちの乱数のシード（対局の乱数は使わない） */
+  seed: number;
+  /** 試し打ちの回数の目安（省略時は LOOKAHEAD.budget） */
+  budget?: number;
+}
+
+/**
+ * 見えない札（山札と相手の予約）を、見える情報だけからランダムに作り直す。
+ * 段ごとに、どこにも見えていない札のうち山札の残り枚数を山札にし、残りを相手の予約に配る
+ * @param view - 見える状態
+ * @param rng - 乱数
+ * @returns 作り直した対局の状態（記録は空）
+ */
+export function determinize(view: PlayerView, rng: Rng): GameState {
+  const seen = new Set(
+    [
+      ...view.board.flat(),
+      ...view.players.flatMap((player) => [...player.cards, ...(player.reserved ?? [])]),
+    ].map((card) => card?.id)
+  );
+  const decks: Card[][] = [];
+  const leftover: Card[] = [];
+  // 段ごとに、見えていない札を山札と予約に分ける
+  for (const tier of TIERS) {
+    const unseen = shuffle(
+      CARDS.filter((card) => card.tier === tier && !seen.has(card.id)),
+      rng
+    );
+    decks.push(unseen.slice(0, view.deckCounts[tier - 1]));
+    leftover.push(...unseen.slice(view.deckCounts[tier - 1]));
+  }
+  const hidden = shuffle(leftover, rng);
+  return {
+    playerCount: view.playerCount,
+    players: view.players.map(({ tokens, cards, patrons, reserved, reservedCount }) => ({
+      tokens,
+      cards,
+      patrons,
+      reserved: reserved ?? hidden.splice(0, reservedCount),
+    })),
+    supply: view.supply,
+    board: view.board,
+    decks,
+    patrons: view.patrons,
+    firstPlayer: view.firstPlayer,
+    currentPlayer: view.currentPlayer,
+    phase: view.phase,
+    patronChoices: view.patronChoices,
+    finalRound: view.finalRound,
+    turnCount: view.turnCount,
+    log: [],
+  };
+}
+
+/**
+ * 先読みする手。山札からの予約と、少なく取る手は除く
+ * @param legal - 合法手
+ * @returns 候補。すべて除かれる場合は合法手のまま
+ */
+function candidateActions(legal: Action[]): Action[] {
+  const mostColors = Math.max(
+    0,
+    ...legal.map((action) => (action.type === 'takeDifferent' ? action.colors.length : 0))
+  );
+  const candidates = legal.filter(
+    (action) =>
+      action.type !== 'reserveDeck' &&
+      (action.type !== 'takeDifferent' || action.colors.length === mostColors)
+  );
+  return candidates.length > 0 ? candidates : legal;
+}
+
+/**
+ * 候補の手を打って、終局まで試し打ちする
+ * @param state - 作り直した状態
+ * @param action - 候補の手
+ * @param me - 自分の席
+ * @param seed - この回の乱数のシード（候補の間で同じにする）
+ * @returns 評価値
+ */
+function tryAction(state: GameState, action: Action, me: number, seed: number): number {
+  const rng = createRng(seed);
+  let next = applyAction(state, action);
+  // 自分の手番の続き（トークンを戻す・パトロンを選ぶ）は、エンジンで進める
+  while (next.phase === 'discard' || next.phase === 'choosePatron') {
+    const view = getPlayerView(next, next.currentPlayer);
+    next = applyAction(next, heuristicBot.chooseAction(view, legalActions(next), rng));
+  }
+  const sim = toSimState(next);
+  playToEnd(sim, rng);
+  return evaluate(sim, me);
+}
+
+/**
+ * 先読みの本体。1回の試し打ちごとに yield するので、呼び出し側が途中で止めたり待ったりできる。
+ * 回ごとに残った候補を同じ作り直し・同じ乱数で比べ、4手以下になった回で終える
+ * @param view - 手番のプレイヤーから見える状態（phase は action）
+ * @param legal - 合法手（1つ以上）
+ * @param options - シードと回数
+ * @returns 最後の回に残った手（評価値の高い順）
+ */
+function* lookaheadSteps(
+  view: PlayerView,
+  legal: Action[],
+  { seed, budget = LOOKAHEAD.budget }: LookaheadOptions
+): Generator<void, ScoredAction[]> {
+  const rng = createRng(seed);
+  let entries = candidateActions(legal).map((action) => ({ action, sum: 0, count: 0, value: 0 }));
+  let rounds = 1;
+  // 半分ずつ外して、決めた数以下になるまでの回数を数える
+  for (let size = entries.length; size > LOOKAHEAD.finalists; size = Math.ceil(size / 2)) {
+    rounds++;
+  }
+  // 最後の回まで
+  for (let round = 1; ; round++) {
+    const samples = Math.max(1, Math.floor(budget / rounds / entries.length));
+    // 1つの作り直しと乱数を、残った候補すべてで使う
+    for (let i = 0; i < samples; i++) {
+      const state = determinize(view, rng);
+      const playoutSeed = rng.int(2 ** 31) + 1;
+      // 候補ごとに試し打ちする
+      for (const entry of entries) {
+        entry.sum += tryAction(state, entry.action, view.me, playoutSeed);
+        entry.count++;
+        entry.value = entry.sum / entry.count;
+        yield;
+      }
+    }
+    entries.sort((a, b) => b.value - a.value);
+    // 最後の回の結果を返す
+    if (round === rounds) {
+      return entries.map(({ action, value }) => ({ action, value }));
+    }
+    entries = entries.slice(0, Math.ceil(entries.length / 2));
+  }
+}
+
+/**
+ * 先読みを一度に計算する（テストと対局のシミュレーション用）
+ * @param view - 手番のプレイヤーから見える状態（phase は action）
+ * @param legal - 合法手（1つ以上）
+ * @param options - シードと回数
+ * @returns 最後の回に残った手（評価値の高い順）
+ */
+export function lookahead(
+  view: PlayerView,
+  legal: Action[],
+  options: LookaheadOptions
+): ScoredAction[] {
+  const steps = lookaheadSteps(view, legal, options);
+  let step = steps.next();
+  // 終わるまで進める
+  while (!step.done) {
+    step = steps.next();
+  }
+  return step.value;
+}
+
+/**
+ * 画面を固めないように、一定の時間ごとに処理を返しながら先読みする。結果は lookahead と同じ
+ * @param view - 手番のプレイヤーから見える状態（phase は action）
+ * @param legal - 合法手（1つ以上）
+ * @param options - シード・回数・中断の合図
+ * @returns 最後の回に残った手（評価値の高い順）。中断されたら null
+ */
+export async function lookaheadAsync(
+  view: PlayerView,
+  legal: Action[],
+  options: LookaheadOptions & { signal: AbortSignal }
+): Promise<ScoredAction[] | null> {
+  const { signal } = options;
+  const steps = lookaheadSteps(view, legal, options);
+  let resumedAt = performance.now();
+  // 中断されるまで進める
+  while (!signal.aborted) {
+    const step = steps.next();
+    // 計算が終わった
+    if (step.done) {
+      return step.value;
+    }
+    // 続けて計算した時間が長くなったら、画面の処理に譲る
+    if (performance.now() - resumedAt >= LOOKAHEAD.yieldMs) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      resumedAt = performance.now();
+    }
+  }
+  return null;
+}

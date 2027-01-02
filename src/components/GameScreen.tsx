@@ -223,8 +223,7 @@ export default function GameScreen({ config, onRetry, onBackToStart }: GameScree
             {fallbackSeats.map((seat) => (
               <p key={seat}>
                 {playerName(seat)}（{BOT_KIND_LABELS[config.botKinds[seat - 1]]}
-                ）は jev の判断を使えなかったため、{BOT_KIND_LABELS.heuristic}
-                CPUの手で代わりに打ちました。
+                ）は jev の判断を使わずに打ちました。
               </p>
             ))}
           </div>

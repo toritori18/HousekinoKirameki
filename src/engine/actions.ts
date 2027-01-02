@@ -11,7 +11,7 @@ import {
 } from '@/types/game';
 
 /** 異なる色を取るときの、通常の色の数 */
-const TAKE_DIFFERENT_COUNT = 3;
+export const TAKE_DIFFERENT_COUNT = 3;
 
 /**
  * カードを買うときの支払いを決める。
