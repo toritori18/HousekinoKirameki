@@ -3,7 +3,7 @@ import GemToken from '@/components/GemToken';
 import { MAX_TOKENS, TOKEN_TYPES, bonusOf, countTokens, scoreOf } from '@/engine';
 import { COLORS, type PlayerViewPlayer } from '@/types/game';
 import type { CpuKind } from '@/types/ui';
-import { cpuKindLabel, playerName } from '@/utils/labels';
+import { BOT_KIND_LABELS, playerName } from '@/utils/labels';
 import styles from '@/components/OpponentPanel.module.css';
 
 /** OpponentPanel の引数 */
@@ -38,7 +38,7 @@ export default function OpponentPanel({
     >
       <div className={styles.header}>
         <h2 className={styles.title}>
-          {playerName(seat)}（{cpuKindLabel(botKind, seat)}）: {scoreOf(player)}点
+          {playerName(seat)}（{BOT_KIND_LABELS[botKind]}）: {scoreOf(player)}点
         </h2>
         <span className={styles.reserved}>予約 {player.reservedCount}枚</span>
         <AcquiredCardsButton
