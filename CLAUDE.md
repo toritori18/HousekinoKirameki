@@ -4,6 +4,7 @@
 
 - 応答・コミットメッセージ・PR の説明は日本語で書く
 - コーディング（新規実装・修正）は `coder` エージェントに委任する
+- 仕様や画面を変えたら、[docs/requirements.md](docs/requirements.md) と [docs/design.md](docs/design.md) も同じ PR で更新する
 - コマンド・サブエージェント・スキル・スタック・ディレクトリ構成を変更したら、`readme-syncer` エージェントで [README.md](README.md) を同期する
 - 実装時は、使用した出典（公式ドキュメント等）を画面・機能ごとにレスポンス末尾へ示す。無い場合は「出典なし」と明記する
 
@@ -15,8 +16,5 @@
 
 ## 参照先
 
-- プロジェクト概要・ディレクトリ構成・コマンド一覧: [README.md](README.md)
 - Git 運用の詳細: [docs/git-rules.md](docs/git-rules.md)
-- 技術スタック: [docs/tech-stack.md](docs/tech-stack.md)
 - コーディング規約: `.claude/project.json` の `contributing` に拡張子ごとの規約ドキュメントが定義されている
-- ハルシネーション防止: [.claude/factcheck.md](.claude/factcheck.md)（セッション開始時にフックで自動注入される）
