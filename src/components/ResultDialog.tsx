@@ -10,6 +10,8 @@ interface ResultDialogProps {
   /** 席の番号順の持ち物（人間の席から見える状態） */
   players: readonly PlayerViewPlayer[];
   botKinds: readonly CpuKind[];
+  /** 対局の記録を保存した結果の知らせ。まだ無ければ空文字 */
+  logNotice: string;
   onRetry: () => void;
   onBackToStart: () => void;
   /** 窓を閉じて最後の盤面を見る */
@@ -25,6 +27,7 @@ export default function ResultDialog({
   ranking,
   players,
   botKinds,
+  logNotice,
   onRetry,
   onBackToStart,
   onClose,
@@ -71,6 +74,10 @@ export default function ResultDialog({
         {isDecidedByCardCount(ranking) && (
           <p className={styles.note}>同じ点数のときは、買ったカードが少ないほうが上の順位です。</p>
         )}
+        {/* 読み上げられるように、空でも要素は残す */}
+        <div className={styles.note} role="status">
+          {logNotice}
+        </div>
         <div className={styles.buttons}>
           <button type="button" onClick={onRetry}>
             同じ設定でもう一度

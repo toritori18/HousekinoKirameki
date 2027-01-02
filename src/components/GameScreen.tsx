@@ -37,7 +37,7 @@ interface GameScreenProps {
  * @returns 要素
  */
 export default function GameScreen({ config, onRetry, onBackToStart }: GameScreenProps) {
-  const { view, legalKeys, result, act, canUndo, undo, fallbackSeats } = useGame(config);
+  const { view, legalKeys, result, act, canUndo, undo, fallbackSeats, logNotice } = useGame(config);
   const [selectedGems, setSelectedGems] = useState<Color[]>([]);
   const [target, setTarget] = useState<CardTarget | null>(null);
   /** 「予約する」を先に押して、予約するカードを選んでいる最中か */
@@ -304,6 +304,7 @@ export default function GameScreen({ config, onRetry, onBackToStart }: GameScree
           ranking={result}
           players={view.players}
           botKinds={config.botKinds}
+          logNotice={logNotice}
           onRetry={onRetry}
           onBackToStart={onBackToStart}
           onClose={() => setResultClosed(true)}

@@ -100,8 +100,8 @@ HousekinoKirameki/
 │   ├── components/        # 画面の部品
 │   ├── data/              # ゲームのカード・パトロンデータ
 │   ├── engine/            # ゲームエンジン（ゲームロジック）
-│   ├── pages/             # 画面（_app・_document・index）と jev の API routes
-│   ├── server/            # サーバー専用（jev の検査・記録等）
+│   ├── pages/             # 画面（_app・_document・index）と API routes（jev・対局の記録の保存）
+│   ├── server/            # サーバー専用（jev の検査・記録、対局の記録の検証と書き込み等）
 │   ├── styles/
 │   ├── types/             # 型定義（ゲーム・画面）
 │   └── utils/
@@ -110,6 +110,7 @@ HousekinoKirameki/
 │   ├── data/              # カード・パトロンのテスト
 │   ├── engine/            # ゲームエンジンのテスト
 │   ├── evaluation/        # CPU 同士の対局評価
+│   ├── server/            # API のテスト（jev の中継・対局の記録）
 │   └── utils/             # 画面の表示用の関数のテスト
 ├── stacks/                 # 言語・フレームワークごとのプロファイル
 │   └── nextjs-ts/

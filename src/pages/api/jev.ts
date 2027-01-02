@@ -5,6 +5,7 @@ import { writeJevLog } from '@/server/jev/log';
 import { buildQuestions, buildState } from '@/server/jev/prompt';
 import { apiKey, askJev } from '@/server/jev/upstream';
 import { parseRequest } from '@/server/jev/validate';
+import { readBody } from '@/server/readBody';
 
 /** 本文の上限（バイト）。見える状態は記録を除けば十数KBに収まる（出典なし） */
 export const MAX_BODY_BYTES = 32 * 1024;
@@ -16,26 +17,6 @@ export const MAX_BODY_BYTES = 32 * 1024;
  * （使用中の 16.5.3 に同梱の node_modules/next/dist/docs の同じページで、2027-01-02 に確認）
  */
 export const config = { api: { bodyParser: false } };
-
-/**
- * 本文を上限まで読む
- * @param req - リクエスト
- * @returns 本文。上限を超えたら null
- */
-async function readBody(req: NextApiRequest): Promise<string | null> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  // 超えた分は捨てて、最後まで読み切る（途中で切ると応答を返せない）
-  for await (const chunk of req) {
-    const buffer = Buffer.from(chunk as Buffer | string);
-    size += buffer.length;
-    // 上限を超えたら、それ以上は持たない
-    if (size <= MAX_BODY_BYTES) {
-      chunks.push(buffer);
-    }
-  }
-  return size > MAX_BODY_BYTES ? null : Buffer.concat(chunks).toString('utf8');
-}
 
 /**
  * POST /api/jev
@@ -54,7 +35,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     res.status(415).json({ error: 'unsupported-media-type' });
     return;
   }
-  const text = await readBody(req);
+  const text = await readBody(req, MAX_BODY_BYTES);
   // 大きすぎる本文
   if (text === null) {
     res.status(413).json({ error: 'too-large' });
