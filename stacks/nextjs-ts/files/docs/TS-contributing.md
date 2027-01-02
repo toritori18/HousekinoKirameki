@@ -98,7 +98,7 @@ if (isValid) return true;
 
 ## 禁止事項
 
-- 存在しない npm パッケージ・API・メソッドの使用（実装前に [.claude/factcheck.md](../.claude/factcheck.md) のチェックリストに従い実在確認する）
+- 存在しない npm パッケージ・API・メソッドの使用（実装前に [.claude/factcheck.md](../.claude/factcheck.md) のルールに従い実在確認する）
 - `any` 型の使用（ESLint により `error` として検出される）
 - `console.log` を本番コードに残すこと（ESLint により `error` として検出される）
   - `console.warn` / `console.error` は許可する。意図して残す障害ログは対象外であり、デバッグ目的の出力を消し忘れないことが `no-console` の狙いであるため
