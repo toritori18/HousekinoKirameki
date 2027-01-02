@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { GAME_PLAYER_COUNT } from '@/engine';
 import type { CpuKind } from '@/types/ui';
+import { DEFAULT_BOT_KINDS, effectiveBotKinds } from '@/utils/cpuKinds';
 import { BOT_KIND_DESCRIPTIONS, BOT_KIND_LABELS, playerName } from '@/utils/labels';
 import styles from '@/components/StartScreen.module.css';
 
@@ -57,15 +57,16 @@ function useJevStatus(): JevStatus {
 }
 
 /**
- * CPU 3体の強さを選んで開始する。jev は、サーバーに API キーがあるときだけ選べる
+ * CPU 3体の強さを選んで開始する。jev は、サーバーに API キーがあるときだけ選べる。
+ * 使えない間、jev の席は heuristic として表示し、開始にもその値を使う
  * @param props - 開始の処理
  * @returns 要素
  */
 export default function StartScreen({ onStart }: StartScreenProps) {
-  const [botKinds, setBotKinds] = useState<CpuKind[]>(() =>
-    Array.from({ length: GAME_PLAYER_COUNT - 1 }, (): CpuKind => 'heuristic')
-  );
+  const [selectedKinds, setSelectedKinds] = useState(DEFAULT_BOT_KINDS);
   const jevStatus = useJevStatus();
+  // 選んだ値は残し、使えると分かった時点で jev の表示になるようにする
+  const botKinds = effectiveBotKinds(selectedKinds, jevStatus === 'available');
 
   return (
     <form
@@ -88,7 +89,7 @@ export default function StartScreen({ onStart }: StartScreenProps) {
               const { value } = event.target;
               // 一覧に無い値は受け付けない
               if (isCpuKind(value)) {
-                setBotKinds(botKinds.map((current, j) => (i === j ? value : current)));
+                setSelectedKinds(selectedKinds.map((current, j) => (i === j ? value : current)));
               }
             }}
           >
