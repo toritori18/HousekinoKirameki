@@ -1,13 +1,26 @@
+import { isDeepStrictEqual } from 'node:util';
 import { spreadSeed } from '@tests/bots/seeds';
+import { gems } from '@tests/engine/helpers';
 import { describe, expect, it } from 'vitest';
-import { heuristicBot, simulateGame } from '@/bots';
 import { LOOKAHEAD } from '@/bots/jevConstants';
 import { playToEnd, playTurn, toSimState, type SimState } from '@/bots/playout';
-import { createGame, createRng } from '@/engine';
+import { PATRONS } from '@/data/patrons';
+import { applyAction, createGame, createRng, legalActions } from '@/engine';
 import { MAX_RESERVED, MAX_TOKENS } from '@/engine/constants';
+import { COLORS, type Action, type Color, type GameState } from '@/types/game';
 
-/** 比べる対局の数 */
-const GAMES = 300;
+/** 条件を半分にしたパトロン */
+const EASY_PATRONS = PATRONS.map((patron) => ({
+  ...patron,
+  requirement: gems(
+    Object.fromEntries(
+      COLORS.map((color): [Color, number] => [color, Math.floor(patron.requirement[color] / 2)])
+    )
+  ),
+}));
+
+/** 何もしない手番の、全手番に対する割合の上限 */
+const MAX_IDLE_RATIO = 0.01;
 
 /**
  * トークンの合計を数える
@@ -20,16 +33,65 @@ function tokenTotals(sim: SimState): number[] {
   );
 }
 
-/** 1局の結果（周の数・1位の点数・1位の買った枚数） */
-type Summary = [turns: number, score: number, cards: number];
+/**
+ * 盤面を比べられる形にする。山札は、引いた位置ではなく残りの札で表す
+ * @param sim - 盤面
+ * @returns 比べる値
+ */
+function comparable({ decks, drawn, ...rest }: SimState) {
+  return { ...rest, decks: decks.map((deck, tier) => deck.slice(drawn[tier])) };
+}
 
 /**
- * 結果を平均する
- * @param summaries - 対局ごとの結果
- * @returns 項目ごとの平均
+ * 軽い盤面だけの簡略化。置き場に宝石が無く、予約もしないときは、エンジンでは予約できる局面でも
+ * 何もせずに手番を終える
+ * @param state - 手番の始めの状態
+ * @param expected - 目当ての盤面
+ * @returns 何もせずに手番を終えた状態と、空の手順。当てはまらなければ undefined
  */
-function average(summaries: Summary[]): number[] {
-  return [0, 1, 2].map((i) => summaries.reduce((sum, item) => sum + item[i], 0) / summaries.length);
+function passTurn(
+  state: GameState,
+  expected: ReturnType<typeof comparable>
+): [GameState, Action[]] | undefined {
+  // 宝石を取れるときは、何もしないことは認めない
+  if (COLORS.some((color) => state.supply[color] > 0)) {
+    return undefined;
+  }
+  const currentPlayer = (state.currentPlayer + 1) % state.playerCount;
+  const next: GameState = {
+    ...state,
+    currentPlayer,
+    turnCount: state.turnCount + 1,
+    phase: state.finalRound && currentPlayer === state.firstPlayer ? 'ended' : 'action',
+  };
+  return isDeepStrictEqual(comparable(toSimState(next)), expected) ? [next, []] : undefined;
+}
+
+/**
+ * エンジンで1手番（トークンを戻す・パトロンを選ぶ続きを含む）を進めて、同じ盤面になる手順を探す
+ * @param state - 手番の始めの状態
+ * @param expected - 目当ての盤面
+ * @returns 手番の終わりの状態と手順。無ければ undefined
+ */
+function findTurn(
+  state: GameState,
+  expected: ReturnType<typeof comparable>
+): [GameState, Action[]] | undefined {
+  // 合法手を順に試す
+  for (const action of legalActions(state)) {
+    const next = applyAction(state, action);
+    // 同じ手番が続く
+    if (next.phase === 'discard' || next.phase === 'choosePatron') {
+      const found = findTurn(next, expected);
+      // 続きの中に一致する手順がある
+      if (found) {
+        return [found[0], [action, ...found[1]]];
+      }
+    } else if (isDeepStrictEqual(comparable(toSimState(next)), expected)) {
+      return [next, [action]];
+    }
+  }
+  return undefined;
 }
 
 describe('試し打ちの軽い盤面', () => {
@@ -61,30 +123,58 @@ describe('試し打ちの軽い盤面', () => {
     expect(sim.turnCount).toBeGreaterThan(turnCount);
   });
 
-  it('HeuristicBot 4体のエンジンの対局と、周の数・1位の点数・枚数の平均が近い', () => {
-    const engine: Summary[] = [];
-    const light: Summary[] = [];
-    // 同じシードの対局を両方で進める
-    for (let i = 0; i < GAMES; i++) {
-      const seed = spreadSeed(i);
-      const { result, turns } = simulateGame({
-        bots: Array.from({ length: 4 }, () => heuristicBot),
-        seed,
-        maxTurns: 300,
+  it('1手番の進み方がエンジンのルールと一致する', () => {
+    const seen = new Set<string>();
+    let turns = 0;
+    let idleTurns = 0;
+    // 2〜4人の対局を、試し打ちと同じ手で最後まで進める
+    for (let i = 0; i < 12; i++) {
+      // 試し打ちの打ち方はパトロンをほとんど受け取らないので、半分の対局は条件を軽くする
+      let state = createGame({
+        playerCount: 2 + (i % 3),
+        seed: spreadSeed(i),
+        patrons: i % 2 === 0 ? PATRONS : EASY_PATRONS,
       });
-      engine.push([turns / 4, result[0].score, result[0].cardCount]);
-
-      const sim = toSimState(createGame({ playerCount: 4, seed }));
-      playToEnd(sim, createRng(seed));
-      const [top] = [...sim.players].sort(
-        (a, b) => b.points - a.points || a.cardCount - b.cardCount
-      );
-      light.push([sim.turnCount / 4, top.points, top.cardCount]);
+      const rng = createRng(i + 1);
+      // 終局か打ち切りまで
+      while (state.phase !== 'ended' && state.turnCount < 200) {
+        const sim = toSimState(state);
+        playTurn(sim, rng);
+        const expected = comparable(sim);
+        let found = findTurn(state, expected);
+        turns++;
+        // エンジンの手に一致しなければ、何もせずに終える手番だけを認める
+        if (!found) {
+          found = passTurn(state, expected);
+          idleTurns++;
+        }
+        expect(found, `${i}局目の${state.turnCount}手番`).toBeDefined();
+        const [next, actions] = found as [GameState, Action[]];
+        actions.forEach((action) => seen.add(action.type));
+        // パトロンを受け取った
+        if (next.patrons.length < state.patrons.length) {
+          seen.add('patron');
+        }
+        state = next;
+      }
+      seen.add(state.phase);
+      // 4人戦は、手番の上限で打ち切らずに終わる
+      if (state.playerCount === 4) {
+        expect(state.phase, `${i}局目`).toBe('ended');
+      }
     }
-    const [turns, score, cards] = average(engine);
-    const [lightTurns, lightScore, lightCards] = average(light);
-    expect(Math.abs(lightTurns - turns)).toBeLessThan(1.5);
-    expect(Math.abs(lightScore - score)).toBeLessThan(0.7);
-    expect(Math.abs(lightCards - cards)).toBeLessThan(1);
+    // 何もしない手番は、ごく一部に限る
+    expect(idleTurns / turns).toBeLessThan(MAX_IDLE_RATIO);
+    expect([...seen]).toEqual(
+      expect.arrayContaining([
+        'buy',
+        'reserveBoard',
+        'takeDifferent',
+        'takeSame',
+        'discard',
+        'patron',
+        'ended',
+      ])
+    );
   }, 30_000);
 });

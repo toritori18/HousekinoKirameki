@@ -24,6 +24,36 @@ export const LOOKAHEAD = {
   marginCap: 10,
 } as const;
 
+/** 試し打ちの打ち方の係数。自動対局で調整した値。出典なし */
+export const PLAYOUT_POLICY = {
+  /** 終盤ほど点数を重くする量（重みは 1 + この値 × 最高点 ÷ 勝利の点数） */
+  latePointWeight: 1.814,
+  /** どの札にもある土台の値打ち */
+  baseValue: 0.49,
+  /** パトロンへの寄与の重み */
+  patronWeight: 0.068,
+  /** ほかの得点札への使い道の重み */
+  pointUseWeight: 0.138,
+  /** 支払う宝石1個の費用 */
+  gemCost: 0.072,
+  /** 値打ちの下限 */
+  minValue: 0.01,
+  /** 集める手間に足す値 */
+  effortOffset: 2.174,
+  /** 手間の指数 */
+  effortExponent: 1.605,
+  /** 置き場から集められない宝石の重み */
+  blockedWeight: 0.64,
+  /** 相手に買われそうな札の評価に掛ける値 */
+  rivalFactor: 0.445,
+  /** 早めに予約する札の、点数の下限 */
+  earlyReserveMinPoints: 1.465,
+  /** 早めに予約する札の、自分の不足数の上限 */
+  earlyReserveMaxShortfall: 3,
+  /** すぐ買える札の評価に掛ける値 */
+  buyableFactor: 0.708,
+} as const;
+
 /** jev に評価させる札の上限（予約の上限の3枚に、場の候補を足せる数）。暫定値。出典なし */
 export const JEV_MAX_CANDIDATES = 6;
 

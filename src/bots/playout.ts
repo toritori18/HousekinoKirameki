@@ -1,17 +1,7 @@
 // 先読みの試し打ち用の軽い盤面。札を数値の組にして、記録も複製もせずに終局まで書き換えて進める。
-// 打ち方は HeuristicBot の判断を写したもの。エンジンとの細かな違い（戻すトークンの目標など）は、
-// 速さのために許容する。判断の順番と評価式は本プロジェクトで決めたもの（出典なし）
-import {
-  BASE_VALUE,
-  BLOCKED_GEM_WEIGHT,
-  BUY_POINT_WEIGHT,
-  EARLY_RESERVE_MAX_SHORTFALL,
-  EARLY_RESERVE_MIN_POINTS,
-  RIVAL_FACTOR,
-  TARGET_BASE_VALUE,
-  TARGET_PATRON_WEIGHT,
-} from '@/bots/heuristicBot';
-import { LOOKAHEAD } from '@/bots/jevConstants';
+// ルールはエンジンと同じ。打ち方は、勝てる購入と勝ちの妨害を先に行い、あとは札を評価して買うか
+// 宝石を集めるかを決める。評価式は本プロジェクトで決め、係数は自動対局で調整した（出典なし）
+import { LOOKAHEAD, PLAYOUT_POLICY } from '@/bots/jevConstants';
 import { CARDS } from '@/data/cards';
 import { PATRONS } from '@/data/patrons';
 import { TAKE_DIFFERENT_COUNT } from '@/engine/actions';
@@ -39,9 +29,9 @@ const MAX_GAIN =
 /** 軽い盤面の札 */
 export interface SimCard {
   /** 色の番号ごとのコスト */
-  cost: readonly number[];
-  color: number;
-  points: number;
+  readonly cost: readonly number[];
+  readonly color: number;
+  readonly points: number;
 }
 
 /** 軽い盤面のプレイヤー */
@@ -193,25 +183,6 @@ function scoreAfter(sim: SimState, player: SimPlayer, card: SimCard): number {
 }
 
 /**
- * パトロンへの寄与を数える
- * @param sim - 盤面
- * @param player - プレイヤー
- * @param color - 色の番号
- * @returns その色のボーナスがまだ足りないパトロンの数
- */
-function patronNeed(sim: SimState, player: SimPlayer, color: number): number {
-  let count = 0;
-  // 足りないパトロンを数える
-  for (const patron of sim.patrons) {
-    // この色がまだ足りない
-    if (player.bonus[color] < patron.requirement[color]) {
-      count++;
-    }
-  }
-  return count;
-}
-
-/**
  * 次の手番までに手番が来る相手かを調べる
  * @param sim - 盤面
  * @param seat - 席の番号
@@ -259,6 +230,7 @@ function reserveAt(sim: SimState, slot: number): void {
  * 札を買う
  * @param sim - 盤面
  * @param index - 場と予約の通しの番号（支払える札）
+ * @throws Error - その番号に札が無いとき
  */
 function buyAt(sim: SimState, index: number): void {
   const player = sim.players[sim.currentPlayer];
@@ -288,36 +260,29 @@ function buyAt(sim: SimState, index: number): void {
 }
 
 /**
- * 買う札を選ぶ。勝てる札（点数の高いもの）を最優先し、無ければ価値が最大の札
+ * 買うと勝利の点数に届く札のうち、点数の最も高いものを探す
  * @param sim - 盤面
- * @returns 勝てる札と価値が最大の札の通しの番号（無ければ -1）
+ * @returns 場と予約の通しの番号。無ければ -1
  */
-function findBuys(sim: SimState): { winning: number; best: number } {
+function findWinningBuy(sim: SimState): number {
   const player = sim.players[sim.currentPlayer];
   let winning = -1;
   let winningPoints = -1;
-  let best = -1;
-  let bestValue = -1;
   // 支払える札を調べる
   for (let i = 0; i < sim.board.length + player.reserved.length; i++) {
     const card = cardAt(sim, player, i);
-    // 空の枠と支払えない札は除く
-    if (!card || shortfallOf(player, card) > 0) {
-      continue;
-    }
-    // 買うと勝利の点数に届く
-    if (card.points > winningPoints && scoreAfter(sim, player, card) >= WINNING_SCORE) {
+    // 支払えて、より点が高く、勝利の点数に届く札
+    if (
+      card &&
+      shortfallOf(player, card) === 0 &&
+      card.points > winningPoints &&
+      scoreAfter(sim, player, card) >= WINNING_SCORE
+    ) {
       winning = i;
       winningPoints = card.points;
     }
-    const value = card.points * BUY_POINT_WEIGHT + patronNeed(sim, player, card.color) + BASE_VALUE;
-    // より価値の高い札
-    if (value > bestValue) {
-      best = i;
-      bestValue = value;
-    }
   }
-  return { winning, best };
+  return winning;
 }
 
 /**
@@ -373,55 +338,176 @@ function canRivalBuyCard(sim: SimState, card: SimCard): boolean {
   return false;
 }
 
+/** 評価の作業用。色の番号ごとの、その色のボーナスがパトロンに近づく度合い */
+const patronPull = new Float64Array(GEM_COLORS);
+/** 評価の作業用。色の番号ごとの、その色のボーナスがほかの得点札に使える度合い */
+const pointUse = new Float64Array(GEM_COLORS);
+
 /**
- * 目標としての評価。点数などの価値を、集める手間で割る
+ * 色ごとのボーナスの値打ちを見積もって、作業用の配列に入れる。
+ * パトロンと得点札の点数を、そこまでに足りないボーナス（札はコスト）の数で割って足す
  * @param sim - 盤面
  * @param player - 手番のプレイヤー
- * @param card - 札
- * @returns 評価
  */
-function targetScore(sim: SimState, player: SimPlayer, card: SimCard): number {
-  let missing = -player.tokens[RAINBOW];
-  let blocked = -player.tokens[RAINBOW];
-  // 足りない数と、置き場からは集められない数
-  for (let color = 0; color < GEM_COLORS; color++) {
-    const need = card.cost[color] - player.bonus[color] - player.tokens[color];
-    // 足りない色
-    if (need > 0) {
-      missing += need;
-      // 置き場の残りより多い分
-      if (need > sim.supply[color]) {
-        blocked += need - sim.supply[color];
+function estimateColorValues(sim: SimState, player: SimPlayer): void {
+  patronPull.fill(0);
+  pointUse.fill(0);
+  // パトロンごとに、条件に足りない色へ点数を配る
+  for (const { requirement, points } of sim.patrons) {
+    let missing = 0;
+    // 足りないボーナスの合計
+    for (let color = 0; color < GEM_COLORS; color++) {
+      missing += Math.max(0, requirement[color] - player.bonus[color]);
+    }
+    // 足りない色に足す
+    for (let color = 0; color < GEM_COLORS; color++) {
+      // まだ足りない色
+      if (player.bonus[color] < requirement[color]) {
+        patronPull[color] += points / missing;
       }
     }
   }
-  const value =
-    card.points + patronNeed(sim, player, card.color) * TARGET_PATRON_WEIGHT + TARGET_BASE_VALUE;
-  return value / (Math.max(0, missing) + Math.max(0, blocked) * BLOCKED_GEM_WEIGHT + 1);
+  // 得点のある場と予約の札ごとに、割引が効く色へ点数を配る
+  for (let i = 0; i < sim.board.length + player.reserved.length; i++) {
+    const card = cardAt(sim, player, i);
+    // 空の枠と0点の札は数えない
+    if (!card || card.points === 0) {
+      continue;
+    }
+    const cost = payOf(player, card);
+    // 支払いの要らない札には、割引が効かない
+    if (cost === 0) {
+      continue;
+    }
+    // 割引がまだ効く色に足す
+    for (let color = 0; color < GEM_COLORS; color++) {
+      // コストがボーナスより多い色
+      if (card.cost[color] > player.bonus[color]) {
+        pointUse[color] += card.points / cost;
+      }
+    }
+  }
 }
 
 /**
- * 目標の札を決める
- * @param sim - 盤面
- * @returns early は早めに予約する枠（無ければ -1）、target は宝石を集める札の通しの番号（無ければ -1）
+ * ボーナスで割り引いたあとの、支払う数を数える
+ * @param player - 買うプレイヤー
+ * @param card - 札
+ * @returns 支払う宝石と虹石の合計
  */
-function chooseTarget(sim: SimState): { early: number; target: number } {
+function payOf(player: SimPlayer, card: SimCard): number {
+  let total = 0;
+  // 色ごとの支払いを積み上げる
+  for (let color = 0; color < GEM_COLORS; color++) {
+    total += Math.max(0, card.cost[color] - player.bonus[color]);
+  }
+  return total;
+}
+
+/**
+ * 足りない宝石のうち、置き場の残りと持っている虹石ではまかなえない数を数える
+ * @param sim - 盤面
+ * @param player - 買うプレイヤー
+ * @param card - 札
+ * @returns いまの置き場からは集められない数
+ */
+function blockedOf(sim: SimState, player: SimPlayer, card: SimCard): number {
+  let total = -player.tokens[RAINBOW];
+  // 置き場の残りより多く足りない分を積み上げる
+  for (let color = 0; color < GEM_COLORS; color++) {
+    const missing = card.cost[color] - player.bonus[color] - player.tokens[color];
+    // 足りない色のうち、置き場で足りない分
+    if (missing > 0 && missing > sim.supply[color]) {
+      total += missing - sim.supply[color];
+    }
+  }
+  return total > 0 ? total : 0;
+}
+
+/**
+ * 札の値打ちを調べる（集める手間は含まない）。estimateColorValues のあとに呼ぶ
+ * @param player - 手番のプレイヤー
+ * @param card - 札
+ * @param pointWeight - 点数の重み
+ * @returns 値打ち（0 より大きい）
+ */
+function cardWorth(player: SimPlayer, card: SimCard, pointWeight: number): number {
+  const { baseValue, patronWeight, pointUseWeight, gemCost, minValue } = PLAYOUT_POLICY;
+  return Math.max(
+    minValue,
+    card.points * pointWeight +
+      baseValue +
+      patronWeight * patronPull[card.color] +
+      pointUseWeight * pointUse[card.color] -
+      gemCost * payOf(player, card)
+  );
+}
+
+/** 札を選んだ結果。番号は場と予約の通しの番号で、無ければ -1 */
+interface Plan {
+  /** 今買う札 */
+  buy: number;
+  /** 早めに予約する場の枠 */
+  early: number;
+  /** 宝石を集める札 */
+  target: number;
+}
+
+/**
+ * 今すぐ買うか、早めに予約するか、宝石を集めるかを札の評価で決める
+ * @param sim - 盤面
+ * @returns 選んだ札
+ */
+function planTurn(sim: SimState): Plan {
   const player = sim.players[sim.currentPlayer];
-  let soloScore = -1;
-  let solo = -1;
-  let soloContested = false;
-  let contestedScore = -1;
+  const {
+    latePointWeight,
+    effortOffset,
+    effortExponent,
+    blockedWeight,
+    rivalFactor,
+    earlyReserveMinPoints,
+    earlyReserveMaxShortfall,
+    buyableFactor,
+  } = PLAYOUT_POLICY;
+  let topPoints = 0;
+  // 対局の進み具合は、いちばん高い点数で測る
+  for (const { points } of sim.players) {
+    topPoints = Math.max(topPoints, points);
+  }
+  const pointWeight = 1 + (latePointWeight * topPoints) / WINNING_SCORE;
+  estimateColorValues(sim, player);
+
+  let buy = -1;
+  let buyScore = -Infinity;
   let target = -1;
-  // 競争を考えない1番目と、考えた1番目を同時に探す
+  let targetScore = -Infinity;
+  let solo = -1;
+  let soloScore = -Infinity;
+  let soloContested = false;
+  // 買える札の1番目と、集める札の1番目（競争を考えるものと考えないもの）を同時に探す
   for (let i = 0; i < sim.board.length + player.reserved.length; i++) {
     const card = cardAt(sim, player, i);
     // 空の枠
     if (!card) {
       continue;
     }
-    const score = targetScore(sim, player, card);
+    const worth = cardWorth(player, card, pointWeight);
+    const short = shortfallOf(player, card);
+    // すぐ買える札は、手間が無いものとして比べる
+    if (short === 0) {
+      const score = (worth * buyableFactor) / Math.pow(effortOffset, effortExponent);
+      // より評価の高い、買える札
+      if (score > buyScore) {
+        buyScore = score;
+        buy = i;
+      }
+      continue;
+    }
+    const effort = short + blockedOf(sim, player, card) * blockedWeight;
+    const score = worth / Math.pow(effort + effortOffset, effortExponent);
     // どちらの1番目にもならない札は、相手を調べない
-    if (score <= soloScore && score <= contestedScore) {
+    if (score <= targetScore && score <= soloScore) {
       continue;
     }
     // 予約の札は相手に取られない
@@ -432,22 +518,28 @@ function chooseTarget(sim: SimState): { early: number; target: number } {
       solo = i;
       soloContested = contested;
     }
-    const adjusted = contested ? score * RIVAL_FACTOR : score;
+    const adjusted = contested ? score * rivalFactor : score;
     // 競争を考えた1番目
-    if (adjusted > contestedScore) {
-      contestedScore = adjusted;
+    if (adjusted > targetScore) {
+      targetScore = adjusted;
       target = i;
     }
   }
+
+  // 集める札より評価が低くなければ、買う
+  if (buy >= 0 && buyScore >= targetScore) {
+    return { buy, early: -1, target: -1 };
+  }
+  // 相手に取られそうな場の札は、点があり、あと少しで買えるなら先に予約する
   const wanted = soloContested ? sim.board[solo] : null;
   const early =
     wanted &&
     player.reserved.length < MAX_RESERVED &&
-    wanted.points >= EARLY_RESERVE_MIN_POINTS &&
-    shortfallOf(player, wanted) <= EARLY_RESERVE_MAX_SHORTFALL
+    wanted.points >= earlyReserveMinPoints &&
+    shortfallOf(player, wanted) <= earlyReserveMaxShortfall
       ? solo
       : -1;
-  return { early, target };
+  return { buy: -1, early, target };
 }
 
 /**
@@ -576,7 +668,7 @@ function receivePatron(sim: SimState): void {
  * @returns 宝石を集めている目標の札（戻すトークンを選ぶのに使う）。無ければ null
  */
 function act(sim: SimState, rng: Rng): SimCard | null {
-  const { winning, best } = findBuys(sim);
+  const winning = findWinningBuy(sim);
   // 勝てる購入
   if (winning >= 0) {
     buyAt(sim, winning);
@@ -588,12 +680,12 @@ function act(sim: SimState, rng: Rng): SimCard | null {
     reserveAt(sim, blocking);
     return null;
   }
-  // 買える札がある
-  if (best >= 0) {
-    buyAt(sim, best);
+  const { buy, early, target } = planTurn(sim);
+  // いちばん評価の高い札が、いま買える
+  if (buy >= 0) {
+    buyAt(sim, buy);
     return null;
   }
-  const { early, target } = chooseTarget(sim);
   // 相手より先に予約する
   if (early >= 0) {
     reserveAt(sim, early);
